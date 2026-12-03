@@ -25,6 +25,9 @@ import {
   WorkerPort,
   WorkerTimeout,
 } from '../../src/vision/workerClient';
+import { withSheet } from './sheetMode';
+
+withSheet();
 
 describe('frame numbers', () => {
   it('reads luminance inside the box only', () => {
@@ -53,7 +56,11 @@ describe('frame numbers', () => {
     expect([...majorityMask([m([1, 0]), m([1, 1]), m([0, 0])])!.data]).toEqual([1, 0]);
     expect(majorityMask([])).toBeNull();
   });
-  it('turns a landscape delivery to portrait in the pipeline (10.1.4)', () => {
+  it("uses a frame as delivered: a landscape stream is already upright on the owner's phone (D55)", () => {
+    expect(frameGeometry(1920, 1080, 1280, false)).toEqual({ w: 1280, h: 720, rotate: false });
+    expect(frameGeometry(1080, 1920, 1920, false)).toEqual({ w: 1080, h: 1920, rotate: false });
+  });
+  it('can still turn a landscape delivery to portrait when asked (10.1.4)', () => {
     expect(frameGeometry(1920, 1080, 1280, true)).toEqual({ w: 720, h: 1280, rotate: true });
     expect(frameGeometry(1080, 1920, 1920, true)).toEqual({ w: 1080, h: 1920, rotate: false });
     expect(frameGeometry(720, 1280, 1920, true)).toEqual({ w: 720, h: 1280, rotate: false });

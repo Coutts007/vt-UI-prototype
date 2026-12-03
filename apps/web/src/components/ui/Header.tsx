@@ -88,12 +88,6 @@ export const Header: React.FC<HeaderProps> = ({
                 {t('hdrMeasure')}
               </button>
               <button
-                onClick={() => onNavigate('/sheet')}
-                className="hover:text-[var(--vt-ink,#1F1C18)] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-              >
-                {t('hdrSheet')}
-              </button>
-              <button
                 onClick={() => onNavigate('/me')}
                 className="hover:text-[var(--vt-ink,#1F1C18)] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
@@ -205,16 +199,6 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <Layers className="w-4 h-4 text-emerald-600" />
                     <span>{t('hdrMine')}</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      onNavigate('/sheet');
-                      setMenuOpen(false);
-                    }}
-                    className="w-full text-left px-3 min-h-[48px] rounded-lg hover:bg-[#F7F3EC] flex items-center gap-2 cursor-pointer"
-                  >
-                    <BookOpen className="w-4 h-4 text-indigo-600" />
-                    <span>{t('hdrSheet')}</span>
                   </button>
                   <button
                     onClick={() => {

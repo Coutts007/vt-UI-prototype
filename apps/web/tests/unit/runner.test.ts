@@ -5,6 +5,9 @@ import { CaptureRunner } from '../../src/capture/runner';
 import { CaptureSession } from '../../src/capture/session';
 import { VisionClient } from '../../src/vision/client';
 import { DEFAULT_FAKE, FakeOptions, FakeVisionWorker } from '../../src/vision/fakeVision';
+import { withSheet } from './sheetMode';
+
+withSheet();
 
 class Ear implements AudioPort {
   words: string[] = [];
@@ -36,6 +39,22 @@ const name = (session: CaptureSession) => session.machine.state.name;
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe('swapping the camera (D54)', () => {
+  it('holding the live checks keeps unreadable frames from ending the capture', async () => {
+    const { session, runner } = start();
+    await wait(8200);
+    expect(session.machine.state).toEqual({ name: 'checking', view: 'front' });
+    const vision = (runner as unknown as { deps: { vision: VisionClient } }).deps.vision;
+    vision.live = () => Promise.reject(new Error('no_frame'));
+    runner.holdSampling(true);
+    await wait(3000);
+    expect(session.machine.state).toEqual({ name: 'checking', view: 'front' });
+    runner.holdSampling(false);
+    await wait(1000);
+    expect(name(session)).toBe('error');
+  });
+});
 
 describe('self capture', () => {
   it('walk away, front, turn, side, then "walk back"', async () => {

@@ -2,7 +2,7 @@
 import { APP_VERSION } from '../appVersion';
 import rulesFile from '../../../../packages/rules/rules-0.1-uncalibrated.json';
 import type { ClientDraftSettings, LocalProfile } from '../db/storage';
-import { clearerArm, correctedScale, derive, Rules, SITES } from '../measure/derive';
+import { clearerArm, correctedScale, derive, heightScale, Rules, SITES } from '../measure/derive';
 import { frontProfile, sideProfile } from '../measure/silhouette';
 import type { SilhouetteFront, SilhouetteSide } from '../vision/types';
 import { CAPTURE_CONFIG, configHash } from './config';
@@ -18,11 +18,11 @@ export { APP_VERSION };
  * Reads each held mask into its profiles, once. A view retaken later keeps the other view's numbers,
  * because its mask has gone by then (privacy invariant 2).
  */
-export function readProfiles(session: CaptureSession): void {
+export function readProfiles(session: CaptureSession, heightMm: number): void {
   const { front, side } = session.views;
   if (front && session.masks.front) {
     const { image_w: imageW, image_h: imageH } = front.silhouette;
-    const scale = correctedScale(front.marker, imageW, 'front', RULES);
+    const scale = front.marker ? correctedScale(front.marker, imageW, 'front', RULES) : heightScale(front.silhouette, heightMm);
     const arm = front.free_arm ?? clearerArm(front.landmarks);
     if (scale !== null) {
       front.silhouette = frontProfile({ mask: session.masks.front, landmarks: front.landmarks, scale, imageW, imageH }, arm);
@@ -30,7 +30,7 @@ export function readProfiles(session: CaptureSession): void {
   }
   if (side && session.masks.side) {
     const { image_w: imageW, image_h: imageH } = side.silhouette;
-    const scale = correctedScale(side.marker, imageW, 'side', RULES);
+    const scale = side.marker ? correctedScale(side.marker, imageW, 'side', RULES) : heightScale(side.silhouette, heightMm);
     if (scale !== null) {
       side.silhouette = sideProfile({ mask: session.masks.side, landmarks: side.landmarks, scale, imageW, imageH });
     }
@@ -65,7 +65,7 @@ export function buildProfile(
     RULES,
   );
   // The contract needs positive scales even if a view failed. Its sites are all flagged fail then.
-  const fallback = (marker: { side_px: number }) => RULES.marker.side_mm / Math.max(marker.side_px, 1);
+  const fallback = (marker: { side_px: number } | null) => (marker ? RULES.marker.side_mm / Math.max(marker.side_px, 1) : 1);
   const preflight = draft.preflight;
   const stream = session.streamSize;
   return {
@@ -97,8 +97,8 @@ export function buildProfile(
       browser: preflight?.browser ?? 'unknown',
       memory_gb: preflight?.memory_gb ?? null,
       model_variant: session.modelVariant,
-      stream_w: stream?.width ?? front.marker.image_w,
-      stream_h: stream?.height ?? front.marker.image_h,
+      stream_w: stream?.width ?? front.image_w,
+      stream_h: stream?.height ?? front.image_h,
       still_source: front.still_source,
       level_unchecked: context.levelUnchecked,
       capture_fallback: false,
@@ -107,8 +107,9 @@ export function buildProfile(
       scale_front_mm_px: result.scale_front ?? fallback(front.marker),
       scale_side_mm_px: result.scale_side ?? fallback(side.marker),
       scale_stature_mm_px: Math.min(result.scale_stature ?? fallback(front.marker), MAX_SCALE),
-      // A failed front view has no agreement to report, and 0 would read as perfect.
-      scale_disagreement_pct: Math.min(result.disagreement_pct ?? 100, 100),
+      // A failed front view has no agreement to report, and 0 would read as perfect. Scaled by the
+      // entered height there is nothing to compare, so 0 is true (D56).
+      scale_disagreement_pct: Math.min(result.disagreement_pct ?? (front.marker ? 100 : 0), 100),
       processing_ms: Math.round(processingMs),
       retake_count: context.retakeCount,
       config_hash: `${CAPTURE_CONFIG.version}-${configHash()}`,
@@ -142,5 +143,6 @@ export function buildProfile(
 export function disagreeingView(session: CaptureSession, pct: number): 'front' | 'side' | null {
   if (pct <= CAPTURE_CONFIG.scale.disagreePct) return null;
   const { front, side } = session.views;
+  if (!front?.marker || !side?.marker) return null;
   return (side?.marker_confidence ?? 0) < (front?.marker_confidence ?? 0) ? 'side' : 'front';
 }

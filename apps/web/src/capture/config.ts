@@ -1,20 +1,27 @@
 // Every capture threshold (frontend-spec 10.3), versioned. Nothing here is inlined elsewhere.
 export const CAPTURE_CONFIG = {
-  version: 'capture-5',
+  version: 'capture-8',
   // D50: the reading is smoothed, and once level is confirmed on set-up it holds until the phone leaves
   // the band by releaseMarginDeg, so tapping the button does not switch it off again.
   level: { betaMin: 88, betaMax: 92, gammaMax: 2, smoothingMs: 300, releaseMarginDeg: 2 },
   visibilityMin: 0.5,
   frame: { topMin: 0.03, bottomMax: 0.97, sideMargin: 0.03 },
-  // 600 to 1200 px on a 1920-tall stream (C2).
-  distance: { minFrac: 600 / 1920, maxFrac: 1200 / 1920 },
+  // D56: the person fills 30 to 92 % of the frame height, about 1.4 to 3 m for an adult (the phone's main lens, the only rear camera the browser offers), so the client
+  // can stand where a normal photo of a whole body is taken. The top of the band stays under the frame
+  // check's 94 %. C2 had 600 to 1200 px of 1920 (about 2.5 m).
+  distance: { minFrac: 0.3, maxFrac: 0.92 },
+  // D56: the printed sheet is not used. Scale comes from the height the client or tailor entered. Set
+  // true only for a build that brings the sheet back (the detector and its checks are still in place).
+  useSheet: false,
   facing: { frontRatioTolerance: 0.05, sideGapMax: 0.04 },
   arms: { wristHipMinShoulders: 0.25, waistRowFraction: 0.6, sideForwardMin: 0 },
   // A14: one wrist must be this much farther from the marker to be called the free arm (D33).
   freeArmRatio: 1.05,
   marker: { squareMax: 1.03, sideMinPx: 80 },
   light: { lumaMin: 60, lumaMax: 220, blurMin: 100 },
-  stability: { window: 10, jitterMax: 0.01 },
+  // D56: 3 % of height (about 5 cm). At 1 % real pose landmarks, the ankles above all, never settled on a phone,
+  // so the capture said "hold still" for ever; walking or swaying is well above 3 %.
+  stability: { window: 10, jitterMax: 0.03, graceMs: 3000 },
   timing: {
     hysteresisMs: 300,
     messageHoldMs: 1500,

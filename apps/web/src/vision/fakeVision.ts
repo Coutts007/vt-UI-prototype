@@ -101,7 +101,9 @@ function poseFront(b: Body, wristOut: number): Landmark[] {
   set(13, c + 0.25 * f, 0.36);
   set(15, c + wristOut * f, 0.5); // Free arm (A14).
   set(14, c - 0.22 * f, 0.34);
-  set(16, c - 0.02 * f, 0.31); // This hand holds the sheet on the chest.
+  // With the sheet, this hand holds it on the chest; without it (D56) both arms hang clear.
+  if (CAPTURE_CONFIG.useSheet) set(16, c - 0.02 * f, 0.31);
+  else set(16, c - wristOut * f, 0.5);
   set(23, c + 0.17 * f, 0.53);
   set(24, c - 0.17 * f, 0.53);
   set(25, c + 0.1 * f, 0.73);
@@ -155,7 +157,9 @@ function drawMask(view: View, b: Body, armGap: boolean): PersonMask {
     fill(c - 0.2 * f, c + 0.2 * f, 0.14, 0.56);
     fill(c - 0.17 * f, c - 0.02 * f, 0.56, 1);
     fill(c + 0.02 * f, c + 0.17 * f, 0.56, 1);
-    fill(c - 0.27 * f, c - 0.2 * f, 0.17, 0.35);
+    if (CAPTURE_CONFIG.useSheet) fill(c - 0.27 * f, c - 0.2 * f, 0.17, 0.35);
+    else if (armGap) fill(c - 0.31 * f, c - 0.27 * f, 0.18, 0.52);
+    else fill(c - 0.25 * f, c - 0.2 * f, 0.18, 0.52);
     if (armGap) fill(c + 0.27 * f, c + 0.31 * f, 0.18, 0.52);
     else fill(c + 0.2 * f, c + 0.25 * f, 0.18, 0.52);
   } else {
@@ -273,7 +277,7 @@ export class FakeVisionWorker implements WorkerLike {
     this.tick += 1;
     let body = this.body;
     if (scenario === 'too_far') body = { ...body, frac: 0.25, top: 0.35 };
-    if (scenario === 'too_close') body = { ...body, frac: 0.75, top: 0.12 };
+    if (scenario === 'too_close') body = { ...body, frac: 0.935, top: 0.0325 };
     if (scenario === 'cut_off') body = { ...body, top: 0.005 };
 
     const front = view === 'front';

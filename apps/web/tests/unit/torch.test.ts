@@ -9,6 +9,9 @@ import { SessionLog } from '../../src/capture/sessionLog';
 import { TorchCue, TorchPhase, TorchPort } from '../../src/capture/torch';
 import { VisionClient } from '../../src/vision/client';
 import { DEFAULT_FAKE, FakeOptions, FakeVisionWorker } from '../../src/vision/fakeVision';
+import { withSheet } from './sheetMode';
+
+withSheet();
 
 class Ear implements AudioPort {
   say() {}

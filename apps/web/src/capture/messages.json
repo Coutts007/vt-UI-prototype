@@ -96,8 +96,8 @@
   "sw": "Imekamilika."
  },
  "turn_right": {
-  "en": "Turn to your right so your right shoulder faces the phone. Hold the sheet flat on your right hip.",
-  "sw": "Geuka kulia ili bega la kulia lielekee simu. Shika karatasi kwenye nyonga ya kulia."
+  "en": "Turn to your right so your right shoulder faces the phone. Let your arms hang a little forward.",
+  "sw": "Geuka kulia ili bega la kulia lielekee simu. Acha mikono ining'inie mbele kidogo."
  },
  "try_again": {
   "en": "Please hold still and try again.",
@@ -108,20 +108,20 @@
   "sw": "Imekwisha. Rudi kwenye simu."
  },
  "help_1": {
-  "en": "Wear fitted clothes. Have your measuring sheet ready.",
-  "sw": "Vaa nguo za kubana. Andaa karatasi ya kupimia."
+  "en": "Wear fitted clothes. Have your height ready.",
+  "sw": "Vaa nguo za kubana. Jua urefu wako."
  },
  "help_2": {
   "en": "Stand the phone upright on a chair, then press start.",
   "sw": "Simamisha simu kwenye kiti, kisha bonyeza anza."
  },
  "help_3": {
-  "en": "Stand three big steps away. Hold the sheet flat on your chest.",
-  "sw": "Simama hatua tatu kubwa. Shika karatasi kifuani."
+  "en": "Stand back so your whole body is in view. Let both arms hang clear of your body.",
+  "sw": "Simama nyuma ili mwili wako mzima uonekane. Acha mikono yote ining'inie mbali na mwili."
  },
  "help_4": {
-  "en": "When asked, turn side on. Hold the sheet on your right hip.",
-  "sw": "Ukiambiwa, geuka ubavu. Shika karatasi kwenye nyonga ya kulia."
+  "en": "When asked, turn side on.",
+  "sw": "Ukiambiwa, geuka ubavu."
  },
  "help_5": {
   "en": "Listen to the phone. It will tell you what to change.",

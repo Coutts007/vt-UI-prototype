@@ -12,6 +12,9 @@ import { unmeasuredView } from '../../src/capture/unmeasured';
 import { CaptureSession } from '../../src/capture/session';
 import { assertNoImages } from '../../src/db/storage';
 import { DEFAULT_FAKE, FakeVisionWorker, Scenario } from '../../src/vision/fakeVision';
+import { withSheet } from './sheetMode';
+
+withSheet();
 
 const contract = parse(readFileSync('../../packages/contracts/openapi.yaml', 'utf8'));
 const ajv = new Ajv2020({ strict: false, allErrors: true });
@@ -118,7 +121,7 @@ describe('buildProfile', () => {
     expect(session.guidance_mode).toBe('voice');
     expect(session.camera_facing).toBe('environment');
     expect(session.free_arm).toBe('left');
-    expect(session.config_hash).toMatch(/^capture-5-/);
+    expect(session.config_hash).toMatch(/^capture-8-/);
   });
 
   it('the front camera is recorded and means visual guidance (A4)', async () => {

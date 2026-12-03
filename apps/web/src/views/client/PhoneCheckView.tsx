@@ -94,7 +94,7 @@ export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = 
             ))}
           </ul>
           <div className="flex flex-col gap-3">
-            <Button onClick={() => onNavigate('/sheet')} disabled={verdict === 'fail'} size="xl" className="w-full">
+            <Button onClick={() => onNavigate('/setup')} disabled={verdict === 'fail'} size="xl" className="w-full">
               {t('continue')}
             </Button>
             {verdict === 'fail' && (

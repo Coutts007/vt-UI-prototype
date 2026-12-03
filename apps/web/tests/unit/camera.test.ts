@@ -48,13 +48,35 @@ describe('camera (10.1)', () => {
     expect(camera.applied).toBeNull();
   });
 
-  it('asks for the rear camera at 1080p, with no audio', async () => {
+  it('asks for the rear camera in a portrait mode (min height), with no audio, frame rate or aspect ratio (D56)', async () => {
     getUserMedia.mockResolvedValue(streamOf(fakeTrack()));
     await new CameraManager().start();
     const asked = getUserMedia.mock.calls[0][0];
     expect(asked.audio).toBe(false);
     expect(asked.video.facingMode).toEqual({ ideal: 'environment' });
-    expect(asked.video.height).toEqual({ ideal: 1920 });
+    expect(asked.video.height).toEqual({ min: 1280 });
+    expect(asked.video.frameRate).toBeUndefined();
+    expect(asked.video.aspectRatio).toBeUndefined();
+  });
+
+  it('opens a 720p landscape webcam by asking again with the size as a preference (D56 fallback)', async () => {
+    const overconstrained = Object.assign(new Error('height'), { name: 'OverconstrainedError' });
+    getUserMedia
+      .mockRejectedValueOnce(overconstrained)
+      .mockResolvedValueOnce(streamOf(fakeTrack({ width: 1280, height: 720 })));
+    const applied = await new CameraManager().start();
+    expect(getUserMedia).toHaveBeenCalledTimes(2);
+    const retry = getUserMedia.mock.calls[1][0];
+    expect(retry.video.height).toEqual({ ideal: 1920 });
+    expect(retry.video.width).toEqual({ ideal: 1080 });
+    expect(retry.video.facingMode).toEqual({ ideal: 'environment' });
+    expect(applied.width).toBe(1280);
+  });
+
+  it('does not retry a refused permission', async () => {
+    getUserMedia.mockRejectedValue(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+    await expect(new CameraManager().start()).rejects.toMatchObject({ name: 'NotAllowedError' });
+    expect(getUserMedia).toHaveBeenCalledOnce();
   });
 
   it('pins zoom to 1 where the lens can go wider, and reads back what applied', async () => {
@@ -91,9 +113,9 @@ describe('camera (10.1)', () => {
     await expect(new CameraManager().start()).resolves.toMatchObject({ zoomPinned: false });
   });
 
-  it('records a landscape delivery as portrait', async () => {
+  it('records a landscape delivery as delivered, since its picture is upright (D55)', async () => {
     getUserMedia.mockResolvedValue(streamOf(fakeTrack({ width: 1920, height: 1080 })));
-    expect(await new CameraManager().start()).toMatchObject({ width: 1080, height: 1920 });
+    expect(await new CameraManager().start()).toMatchObject({ width: 1920, height: 1080 });
   });
 
   it('refuses a camera below 1280 px and lets it go', async () => {

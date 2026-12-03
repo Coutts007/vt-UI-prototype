@@ -18,13 +18,13 @@ let finder: ArucoFinder | null = null;
 let inFlight = 0;
 
 async function init(): Promise<void> {
-  if (finder) return;
+  if (finder || !CAPTURE_CONFIG.useSheet) return; // No sheet, no OpenCV (D56): light and sharpness are plain maths.
   importScripts(OPENCV_URL);
   finder = new ArucoFinder(await readyOpenCv(scope.cv));
 }
 
 function find(bitmap: ImageBitmap, box: MarkerRequest & { cmd: 'find' }): MarkerResult {
-  if (!finder) throw new Error('not_ready');
+  if (!finder && CAPTURE_CONFIG.useSheet) throw new Error('not_ready');
   const { width, height } = bitmap;
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext('2d', { willReadFrequently: true });
@@ -35,7 +35,7 @@ function find(bitmap: ImageBitmap, box: MarkerRequest & { cmd: 'find' }): Marker
   canvas.width = 0;
   canvas.height = 0;
   const minSide = CAPTURE_CONFIG.marker.sideMinPx * (height / 1920);
-  const { marker, occluded } = finder.findSheet(gray, width, height, minSide);
+  const { marker, occluded } = finder ? finder.findSheet(gray, width, height, minSide) : { marker: null, occluded: false };
   return {
     marker,
     occluded,

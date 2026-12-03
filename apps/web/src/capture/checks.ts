@@ -24,6 +24,8 @@ export interface CheckInput {
   /** Tilt from the phone's sensors. Without it the sample's own tilt is used. */
   orientation?: { beta: number; gamma: number } | null;
   levelUnchecked?: boolean;
+  /** The last check found the phone level: a small drift now does not fail it (D53, as D50 on set-up). */
+  levelHeld?: boolean;
   /** Earlier samples' landmarks, oldest first, for the stability check. */
   history?: Landmark[][];
 }
@@ -111,10 +113,18 @@ export function armMergedAtWaist(mask: PersonMask, rowFraction: number, centre: 
 export function landmarkJitter(history: Landmark[][], personHeight: number): number {
   if (history.length < 2 || personHeight <= 0) return 0;
   let worst = 0;
-  for (const index of [0, 11, 12, 23, 24, 27, 28]) {
-    const ys = history.map((frame) => frame[index].y);
-    const xs = history.map((frame) => frame[index].x);
-    worst = Math.max(worst, Math.max(...ys) - Math.min(...ys), Math.max(...xs) - Math.min(...xs));
+  // D56: head, shoulders and hips only (the ankles are the noisiest points), and the range without the single
+  // highest and lowest reading, so one bad frame does not fail a person who stands still.
+  const trimmedRange = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted.length > 4 ? sorted[sorted.length - 2] - sorted[1] : sorted[sorted.length - 1] - sorted[0];
+  };
+  for (const index of [0, 11, 12, 23, 24]) {
+    worst = Math.max(
+      worst,
+      trimmedRange(history.map((frame) => frame[index].y)),
+      trimmedRange(history.map((frame) => frame[index].x)),
+    );
   }
   return worst / personHeight;
 }
@@ -123,19 +133,20 @@ const VISIBLE_FRONT = [0, 11, 12, 23, 24, 27, 28];
 const VISIBLE_SIDE = [12, 24, 26, 28, 30];
 
 export function evaluateChecks(input: CheckInput, config: CaptureConfig = CAPTURE_CONFIG): CheckOutcome {
-  const { view, sample, levelUnchecked = false, history = [] } = input;
+  const { view, sample, levelUnchecked = false, levelHeld = false, history = [] } = input;
   const { landmarks, mask, marker, image_w: w, image_h: h } = sample;
   const front = view === 'front';
   const results = {} as CheckResults;
   const corrections: CheckOutcome['corrections'] = {};
 
   const tilt = input.orientation ?? sample.orientation;
+  const slack = levelHeld ? config.level.releaseMarginDeg : 0;
   results.level =
     levelUnchecked ||
     (!!tilt &&
-      tilt.beta >= config.level.betaMin &&
-      tilt.beta <= config.level.betaMax &&
-      Math.abs(tilt.gamma) <= config.level.gammaMax);
+      tilt.beta >= config.level.betaMin - slack &&
+      tilt.beta <= config.level.betaMax + slack &&
+      Math.abs(tilt.gamma) <= config.level.gammaMax + slack);
   corrections.level = 'corrTilt';
 
   const seen = (i: number) => (landmarks?.[i]?.visibility ?? 0) >= config.visibilityMin;
@@ -192,19 +203,26 @@ export function evaluateChecks(input: CheckInput, config: CaptureConfig = CAPTUR
       const centre = (landmarks[11].x + landmarks[12].x) / 2;
       const merged = (wrist: Landmark): boolean =>
         !!mask && armMergedAtWaist(mask, waistY, centre, wrist.x >= centre ? 1 : -1);
-      // Only the free arm counts (A14). While it is unknown, one clear arm is enough (D33).
+      // With the sheet, only the free arm counts (A14); while it is unknown one clear arm is enough (D33).
+      // Without the sheet nobody holds anything, so both arms must be clear of the body (D56).
       const left = leftOk && !merged(landmarks[15]);
       const right = rightOk && !merged(landmarks[16]);
-      results.arms = freeArm === 'left' ? left : freeArm === 'right' ? right : left || right;
+      results.arms = !config.useSheet
+        ? left && right
+        : freeArm === 'left'
+          ? left
+          : freeArm === 'right'
+            ? right
+            : left || right;
     } else {
       results.arms = landmarks[16].x - landmarks[24].x > config.arms.sideForwardMin;
     }
   }
   corrections.arms = front ? 'corrArmsAway' : 'corrArmsForward';
 
-  results.sheet = false;
+  results.sheet = !config.useSheet;
   corrections.sheet = sample.markerOccluded ? 'corrMoveFingers' : 'corrHoldSheetFlat';
-  if (marker && marker.corners.length === 4) {
+  if (config.useSheet && marker && marker.corners.length === 4) {
     const sides = marker.corners.map((corner, i) => {
       const next = marker.corners[(i + 1) % 4];
       return Math.hypot(corner[0] - next[0], corner[1] - next[1]);
@@ -248,7 +266,7 @@ export function toViewChecks(outcome: CheckOutcome, levelUnchecked: boolean): Vi
     distance: state(results.distance),
     symmetry: state(results.facing),
     arms: state(results.arms),
-    marker: state(results.sheet),
+    marker: results.sheet && !CAPTURE_CONFIG.useSheet ? ('skipped' as const) : state(results.sheet),
     light: state(outcome.lumaOk),
     sharpness: state(outcome.sharpOk),
   };

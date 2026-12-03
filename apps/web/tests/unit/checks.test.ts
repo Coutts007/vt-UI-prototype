@@ -15,6 +15,7 @@ import { CAPTURE_CONFIG, configHash } from '../../src/capture/config';
 import { CORRECTION_CLIPS, MESSAGE_KEYS } from '../../src/capture/messages';
 import { FakeVisionWorker, Scenario } from '../../src/vision/fakeVision';
 import type { View, VisionSample } from '../../src/vision/types';
+import { withSheet } from './sheetMode';
 
 const sample = (scenario: Scenario, view: View = 'front', height = 1700): VisionSample => {
   const worker = new FakeVisionWorker();
@@ -56,7 +57,16 @@ describe('each check state', () => {
     ['blurry', 'side', 'light', 'corrHoldStill'],
   ];
   it.each(cases)('%s in %s fails %s first, with %s', (scenario, view, check, correction) => {
-    const outcome = judge(scenario, view);
+    // The sheet scenarios only mean something where the sheet is used (D56).
+    const config = CAPTURE_CONFIG as { useSheet: boolean };
+    const before = config.useSheet;
+    config.useSheet = scenario.startsWith('sheet_');
+    let outcome: ReturnType<typeof judge>;
+    try {
+      outcome = judge(scenario, view);
+    } finally {
+      config.useSheet = before;
+    }
     expect(firstFailing(outcome.results)).toBe(check);
     expect(outcome.corrections[check]).toBe(correction);
   });
@@ -84,6 +94,24 @@ describe('thresholds', () => {
     expect(tilt(87.9, 0)).toBe(false);
     expect(tilt(90, 2.5)).toBe(false);
   });
+  it('once level was held, the capture check allows the release margin (D53)', () => {
+    const held = (beta: number, gamma: number, levelHeld: boolean) =>
+      evaluateChecks({
+        view: 'front',
+        sample: sample('good'),
+        orientation: { beta, gamma },
+        levelHeld,
+      }).results.level;
+    const margin = CAPTURE_CONFIG.level.releaseMarginDeg;
+    expect(held(92 + margin - 0.1, 0, true)).toBe(true);
+    expect(held(88 - margin + 0.1, 0, true)).toBe(true);
+    expect(held(0, CAPTURE_CONFIG.level.gammaMax + margin - 0.1, true)).toBe(false); // beta 0 is far off
+    expect(held(90, CAPTURE_CONFIG.level.gammaMax + margin - 0.1, true)).toBe(true);
+    // Beyond the margin it still fails, and a phone that was not level keeps the strict band.
+    expect(held(92 + margin + 0.1, 0, true)).toBe(false);
+    expect(held(90, CAPTURE_CONFIG.level.gammaMax + margin + 0.1, true)).toBe(false);
+    expect(held(92 + margin - 0.1, 0, false)).toBe(false);
+  });
   it('level_unchecked lets the level check pass, recorded as skipped', () => {
     const outcome = evaluateChecks({
       view: 'front',
@@ -96,9 +124,26 @@ describe('thresholds', () => {
   it('the sensor wins over the sample', () => {
     expect(tilt(80, 0)).toBe(false);
   });
-  it('distance matches 600 to 1200 px on a 1920 stream (C2)', () => {
-    expect(CAPTURE_CONFIG.distance.minFrac * 1920).toBeCloseTo(600);
-    expect(CAPTURE_CONFIG.distance.maxFrac * 1920).toBeCloseTo(1200);
+  it('distance is 30 to 92 % of the frame height, inside the frame check (D56)', () => {
+    expect(CAPTURE_CONFIG.distance.minFrac).toBeCloseTo(0.3);
+    expect(CAPTURE_CONFIG.distance.maxFrac).toBeCloseTo(0.92);
+    expect(CAPTURE_CONFIG.distance.maxFrac).toBeLessThan(
+      CAPTURE_CONFIG.frame.bottomMax - CAPTURE_CONFIG.frame.topMin,
+    );
+  });
+  it('a person who fills 80 % of the frame is at a normal photo distance, not too close', () => {
+    const s = sample('good');
+    const rows = s.mask!.height;
+    expect(s.mask!.data.length).toBe(s.mask!.width * rows);
+    expect(evaluateChecks({ view: 'front', sample: s }).results.distance).toBe(true);
+  });
+  it('without the sheet the check passes, is stored skipped, and both arms must be clear (D56)', () => {
+    const s = sample('good');
+    const outcome = evaluateChecks({ view: 'front', sample: s });
+    expect(outcome.results.sheet).toBe(true);
+    expect(toViewChecks(outcome, false).marker).toBe('skipped');
+    const tucked = evaluateChecks({ view: 'front', sample: sample('arms_tucked') });
+    expect(tucked.results.arms).toBe(false);
   });
   it('the config hash changes with the thresholds', () => {
     expect(configHash({ a: 1 })).not.toBe(configHash({ a: 2 }));
@@ -107,6 +152,7 @@ describe('thresholds', () => {
 });
 
 describe('A14 free arm', () => {
+  withSheet();
   it('is the wrist farther from the sheet', () => {
     const s = sample('good');
     expect(findFreeArm(s.landmarks, s.marker)).toBe('left');
@@ -125,6 +171,22 @@ describe('A14 free arm', () => {
     const tucked = sample('arms_tucked').mask!;
     expect(armMergedAtWaist(tucked, row, 0.5, 1)).toBe(true);
     expect(evaluateChecks({ view: 'front', sample: s }).results.arms).toBe(true);
+  });
+});
+
+describe('stability (D56)', () => {
+  const frame = (offset: number) => {
+    const s = sample('good');
+    return s.landmarks!.map((p) => ({ ...p, y: p.y + offset }));
+  };
+  it('one bad frame does not fail a person who stands still', () => {
+    const history = Array.from({ length: 10 }, () => frame(0));
+    history[4] = frame(0.05);
+    expect(landmarkJitter(history, 0.6)).toBeLessThan(CAPTURE_CONFIG.stability.jitterMax);
+  });
+  it('steady movement still fails', () => {
+    const history = Array.from({ length: 10 }, (_, i) => frame(i * 0.01));
+    expect(landmarkJitter(history, 0.6)).toBeGreaterThan(CAPTURE_CONFIG.stability.jitterMax);
   });
 });
 

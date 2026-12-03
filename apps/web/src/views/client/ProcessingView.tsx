@@ -47,9 +47,10 @@ export const ProcessingView: React.FC<{ onNavigate: (path: string) => void }> = 
       try {
         const { buildProfile, disagreeingView, readProfiles } = await import('../../capture/compute');
         // First, so a crash below cannot lose the masks' numbers when they are released (A5 F1).
-        readProfiles(captureSession);
-        await host?.vision.compute();
         const draft = await vtStorage.loadDraft();
+        if (!draft.height_mm) throw new Error('height_missing');
+        readProfiles(captureSession, draft.height_mm);
+        await host?.vision.compute();
         profile = buildProfile(captureSession, draft, Date.now() - started.current);
         disagreeing = disagreeingView(captureSession, profile.session.scale_disagreement_pct);
       } catch {

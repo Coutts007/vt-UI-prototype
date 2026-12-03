@@ -117,9 +117,6 @@ test('through the client flow: real download, then the front view is measured an
   }
   await page.getByRole('button', { name: en.openCamera }).click();
   await page.getByRole('button', { name: en.continue, exact: true }).click({ timeout: 15_000 });
-  await page.getByText(en.sheetOptionTailor, { exact: true }).click();
-  await page.getByRole('button', { name: en.printCheckYes }).click();
-  await page.getByRole('button', { name: en.continue, exact: true }).click();
   await expect(page).toHaveURL(/\/setup/);
 
   await page.getByRole('button', { name: en.downloadNow }).click();

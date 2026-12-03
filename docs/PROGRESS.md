@@ -2,6 +2,38 @@
 
 The newest entry comes first. Every change or improvement adds a line in the same commit.
 
+## 2026-11-20: no printed sheet, and a normal photo distance (D56)
+
+- **Distance:** the person needs to fill 30 to 92 % of the frame height (was 31 to 62 %, about 2.5 m); about 1.4 to 3 m now. Read from the Xiaomi over DevTools: one rear camera, zoom 1 to 10, 1080 x 1920 portrait with `aspectRatio` asked for, so no wider lens is available to the browser. `capture-7`.
+- **No sheet:** scale comes from the entered height (mask height). The sheet screen, print check and sheet outline are removed; the marker worker skips OpenCV. Marker fields are nullable in the contract, API and database; the server re-derives with the same rule. Every value carries `scale_from_height` (flag check). The 1700 mm default height is gone, so a capture without a height returns to the start screen.
+- **Both arms** must hang clear in the front view.
+- **Laptop webcams open again:** a camera with no 1280 px tall mode (the owner's HP HD Camera tops out at 1280 x 720 landscape) refused the minimum height with `OverconstrainedError`, which the app showed as an unavailable camera. `getCameraStream` now asks once more with the size as a preference (the pre-D56 `ideal` 1080 x 1920), keeping the facing mode and device id, so an absent front camera still fails. A refused permission is not retried. Tests: `camera.test.ts`.
+- **Camera zoom:** the camera request is now `width min 720, height min 1280` with no frame rate or aspect ratio. On the Xiaomi, any frame rate or `ideal` portrait size gave the cropped 1920 x 1080 landscape mode (a short view that needed 2.5 m); a minimum height gives a 1440 x 1920 portrait frame.
+- **"Hold still" for ever:** the stability limit was 1 % of height over 10 samples, which real pose landmarks never met; now 3 % over head, shoulders and hips only, ignoring the single highest and lowest reading (`capture-8`). It can no longer hold a capture up: it is ignored in the countdown and passes after 3 s when it is the only check left (`stability.graceMs`). The stability check is not in the on-screen list, so every visible check could be green while it failed.
+- **Unverified:** nothing here has run on a phone. Accuracy of height-scaled girths against tape is unknown; the mask includes hair and shoes.
+
+## 2026-11-12: upright camera picture and a clearer capture screen (D55)
+
+- **Sideways picture fixed at its cause:** read from the owner's Xiaomi over Chrome DevTools: the phone is portrait, the stream is 1920 x 1080, and the picture is upright without the app's rotation. The preview and `grab()` both turned it 90 degrees (D51's assumption), so the picture was sideways and the pose model saw sideways people. Both now use the frame as delivered. Tests: `frameGeometry` as delivered, the camera records a landscape delivery as delivered.
+- **Cost:** the frame is 1080 px tall, so the client may need to stand a little farther back. Whether this phone can give a true portrait stream is untested.
+- **Clearer capture screen:** gradient header and bottom bar instead of black bars, only the unfinished checks listed, the level bubble removed from this screen, a light box behind the spoken instruction, lighter overlays. The client flow is now 169.6 KB of 170 KB.
+- **Unverified:** not seen by the implementer on a screen. Browser tests for the swap, tilt skip and front camera were re-run; see the final report.
+
+## 2026-11-12: swap between the front and rear camera on the capture screen (D54)
+
+- **Swap button** in the capture header, behind the front-camera flag (A4), in self mode, while the front view is being set up and before any view is taken, so one session never mixes cameras. The camera, mirror, guidance mode (voice or visual) and the saved `camera_facing` follow the choice. A front camera under 1080p puts the rear one back with the existing notice; swapping to the rear without this session's volume check returns to set-up first (A3 item 2).
+- **Runner:** `holdSampling` pauses the live checks while the stream changes, so unreadable frames do not count as vision failures, and clears the old camera's history on resume. Unit test added.
+- **`make phone-web` builds with `VITE_FEATURE_FRONT_CAMERA=true`.** A build without the flag holds none of this (a check was added to the flag-off test).
+- **Budget:** client whole flow 170.0 KB of 170 KB (D34), no margin left; the flag-off build gained only the two button labels. Web unit tests 765 passed; browser tests for the swap and the front-camera mirror pass.
+- **Unverified:** not tried on a real phone; whether the front camera delivers 1080p on the Xiaomi, and how long the swap takes, are for the device log. The torch cue is not added or dropped by a swap.
+
+## 2026-11-12: the tilt check can be skipped, and holds its margin during capture (D53)
+
+- **Skip from the screen:** the set-up step has "Skip the tilt check" under the level bubble and "Use the tilt check" to take it back. A skip is the existing `LEVEL_SKIPPED` path, so the capture is saved `level_unchecked`, every site carries the `level_unchecked` warning, review says "Tilt not checked", and the admin's "Level unchecked" column counts it. No contract change. Study captures made this way can be stratified or excluded; the owner decides whether they count.
+- **Less stalling during capture:** once the last check found the phone level, the capture-time check allows the 2 degree release margin beyond 88 to 92 and |gamma| 2, as set-up already did (D50). The band is unchanged. Thresholds are now `capture-6`.
+- **Tests:** a unit test for the margin (inside, edge, outside, and not held), the config-hash prefix, and a browser test that skips, takes the skip back, skips again and starts a capture. Web unit tests 764 passed, lint and types clean. Budget: client whole flow 169.9 KB of 170 KB (D34), so the next client-flow addition needs a matching cut or an owner decision.
+- **Unverified:** not tried on the Xiaomi. Whether the sensor is noisy, offset or the band too tight is not known; D53 gives the door-frame reading that tells them apart.
+
 ## 2026-11-10: load test re-run with production's two workers (M12-13, M16-1)
 
 - **Flaky accessibility check fixed (test only):** `a11y.spec.ts` counted the page's h1 once, after axe, and on one CI run of PR #21 `/setup` had not rendered yet (the URL changes before the lazy screen, and `networkidle` can come first), so it saw none. It now waits for exactly one h1 with a retrying assertion before axe runs, so axe also never scans a half-rendered screen. The rule itself (one h1 per screen) is unchanged.

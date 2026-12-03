@@ -24,6 +24,8 @@ export interface RunnerSnapshot {
   transitionLeft: number | null;
   shutterReady: boolean;
   tilt: { beta: number; gamma: number };
+  /** Why the last burst was refused, as a short technical code the screen shows small (D56). */
+  burstNote: string | null;
 }
 
 const EMPTY: RunnerSnapshot = {
@@ -35,6 +37,7 @@ const EMPTY: RunnerSnapshot = {
   transitionLeft: null,
   shutterReady: false,
   tilt: { beta: 90, gamma: 0 },
+  burstNote: null,
 };
 
 export interface RunnerDeps {
@@ -69,6 +72,8 @@ export class CaptureRunner {
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private epoch = 0;
   private stopped = false;
+  /** True while the camera is being swapped (D54): no frame can be read, and that is not a failure. */
+  private held = false;
   private failures = 0;
   private unsubscribe: () => void;
   private lastState = '';
@@ -93,6 +98,16 @@ export class CaptureRunner {
   };
 
   getSnapshot = () => this.snapshot;
+
+  /** Pauses the live checks while the camera changes. Resuming forgets what the old camera saw. */
+  holdSampling(on: boolean): void {
+    this.held = on;
+    if (on) return;
+    this.history = [];
+    this.filter.reset();
+    this.pacer.reset();
+    this.greenSince = null;
+  }
 
   stop(): void {
     this.stopped = true;
@@ -196,6 +211,10 @@ export class CaptureRunner {
     const epoch = this.epoch;
     const loop = async () => {
       if (epoch !== this.epoch || this.stopped) return;
+      if (this.held) {
+        this.after(CAPTURE_CONFIG.timing.sampleMs, () => void loop());
+        return;
+      }
       try {
         const sample = await this.deps.vision.live();
         this.failures = 0;
@@ -213,18 +232,40 @@ export class CaptureRunner {
     void loop();
   }
 
+  private stabilityOnlySince: number | null = null;
+
+  /**
+   * D56: "hold still" is advisory. It can never hold the capture up for ever: during the countdown it is
+   * ignored (the burst's own checks refuse a view that moved), and when it is the only check left it
+   * passes after `stability.graceMs`. Real pose landmarks are noisy enough that a strict limit can fail
+   * for a person who is standing still.
+   */
+  private relaxStability(results: CheckResults, now: number, counting: boolean): CheckResults {
+    const othersOk = (Object.keys(results) as CheckId[]).every((id) => id === 'stability' || results[id]);
+    if (results.stability || !othersOk) {
+      this.stabilityOnlySince = null;
+      return results;
+    }
+    this.stabilityOnlySince ??= now;
+    if (counting || now - this.stabilityOnlySince >= CAPTURE_CONFIG.stability.graceMs) {
+      return { ...results, stability: true };
+    }
+    return results;
+  }
+
   private onSample(view: View, sample: Awaited<ReturnType<VisionClient['live']>>): void {
     const { machine } = this.deps.session;
     const levelUnchecked = machine.context.levelUnchecked;
     const orientation = this.deps.sensorTilt?.() ?? null;
-    const outcome = evaluateChecks({ view, sample, orientation, levelUnchecked, history: this.history });
+    const levelHeld = this.lastOutcome?.results.level ?? false;
+    const outcome = evaluateChecks({ view, sample, orientation, levelUnchecked, levelHeld, history: this.history });
     if (sample.landmarks) {
       this.history = [...this.history, sample.landmarks].slice(-CAPTURE_CONFIG.stability.window);
     }
     this.lastOutcome = outcome;
     this.lastSample = { luminance: sample.luminance, sharpness: sample.sharpness };
     const now = this.clock();
-    const stable = this.filter.update(now, outcome.results);
+    const stable = this.relaxStability(this.filter.update(now, outcome.results), now, machine.state.name === 'countdown');
     const failing: CheckId | null = firstFailing(stable);
     const key = failing ? (outcome.corrections[failing] ?? null) : null;
     const clip = key ? (CORRECTION_CLIPS[key] ?? null) : null;
@@ -305,6 +346,7 @@ export class CaptureRunner {
     this.say('hold_still', true);
     const { session, vision } = this.deps;
     let combined = null;
+    let why: string | null = null;
     try {
       // About a second for the five frames (10.4).
       if (!this.deps.selfTimedBurst) {
@@ -312,17 +354,26 @@ export class CaptureRunner {
           this.after(CAPTURE_CONFIG.burst.frames * CAPTURE_CONFIG.burst.spacingMs, resolve),
         );
       }
-      combined = combineBurst(await vision.burst(view));
-    } catch {
+      const burst = await vision.burst(view);
+      combined = combineBurst(burst);
+      if (!combined) {
+        const seen = burst.frames.filter((frame) => frame.landmarks).length;
+        why = `frames ${seen}/${burst.frames.length} with a person`;
+      }
+    } catch (error) {
       combined = null;
+      why = `burst error: ${String(error).slice(0, 60)}`;
     }
     if (epoch !== this.epoch || this.stopped) return;
-    if (!combined || !this.lastOutcome || !this.burstUsable(view, combined)) {
+    if (combined && !why) why = this.burstRefusal(view, combined);
+    if (!combined || !this.lastOutcome || why) {
       this.note('burst_bad', view);
+      this.patch({ burstNote: why ?? 'no live result' });
       this.say('try_again', true);
       session.send({ type: 'BURST_BAD' });
       return;
     }
+    this.patch({ burstNote: null });
     const { mask, ...numbers } = combined;
     session.holdMask(view, mask);
     session.views[view] = {
@@ -334,17 +385,17 @@ export class CaptureRunner {
   }
 
   /**
-   * The burst's own numbers must still show the whole person and the sheet (D52). The live checks
+   * The burst's own numbers must still show the whole person (and the sheet, where it is used) (D52). The live checks
    * passed before the countdown; this refuses a view whose frames lost the person during the burst,
    * or came back without a mask, instead of keeping it and measuring nothing from it.
    */
-  private burstUsable(view: View, combined: CombinedView): boolean {
-    if (!combined.mask && this.deps.requireMask) return false;
+  private burstRefusal(view: View, combined: CombinedView): string | null {
+    if (!combined.mask && this.deps.requireMask) return 'no body mask';
     const { results } = evaluateChecks({
       view,
       sample: {
-        image_w: combined.marker.image_w,
-        image_h: combined.marker.image_h,
+        image_w: combined.image_w,
+        image_h: combined.image_h,
         landmarks: combined.landmarks,
         mask: combined.mask,
         marker: combined.marker,
@@ -353,16 +404,19 @@ export class CaptureRunner {
       },
       levelUnchecked: true,
     });
-    const inFrame = combined.mask ? results.frame && results.distance : true;
-    return results.person && results.sheet && inFrame;
+    const failed = (['person', 'frame', 'distance', 'sheet'] as const).filter((id) => {
+      if (!combined.mask && (id === 'frame' || id === 'distance')) return false;
+      return !results[id];
+    });
+    return failed.length ? `burst check failed: ${failed.join(', ')}` : null;
   }
 
-  private freeArmOf(combined: Pick<CombinedView, 'marker' | 'landmarks'>) {
+  private freeArmOf(combined: Pick<CombinedView, 'marker' | 'landmarks' | 'image_w' | 'image_h'>) {
     return evaluateChecks({
       view: 'front',
       sample: {
-        image_w: combined.marker.image_w,
-        image_h: combined.marker.image_h,
+        image_w: combined.image_w,
+        image_h: combined.image_h,
         landmarks: combined.landmarks,
         mask: null,
         marker: combined.marker,

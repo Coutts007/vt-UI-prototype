@@ -1371,6 +1371,7 @@ components:
         - chest_level_mismatch
         - view_failed
         - free_arm_unknown
+        - scale_from_height
     CheckState: { type: string, enum: [pass, fail, skipped] }
     ClientCode: { type: string, pattern: '^[A-Z]{2}[0-9]{4}$' }
     ParticipantCode: { type: string, pattern: '^P[0-9]{3}$' }
@@ -1667,8 +1668,14 @@ components:
         session: { $ref: '#/components/schemas/CaptureSession' }
         landmarks_front: { $ref: '#/components/schemas/LandmarkSet' }
         landmarks_side: { $ref: '#/components/schemas/LandmarkSet' }
-        marker_front: { $ref: '#/components/schemas/MarkerObs' }
-        marker_side: { $ref: '#/components/schemas/MarkerObs' }
+        marker_front:
+          oneOf:
+            - { $ref: '#/components/schemas/MarkerObs' }
+            - { type: 'null' }
+        marker_side:
+          oneOf:
+            - { $ref: '#/components/schemas/MarkerObs' }
+            - { type: 'null' }
         silhouette_front: { $ref: '#/components/schemas/SilhouetteFront' }
         silhouette_side: { $ref: '#/components/schemas/SilhouetteSide' }
         measurements:
@@ -1747,8 +1754,14 @@ components:
         session: { $ref: '#/components/schemas/CaptureSession' }
         landmarks_front: { $ref: '#/components/schemas/LandmarkSet' }
         landmarks_side: { $ref: '#/components/schemas/LandmarkSet' }
-        marker_front: { $ref: '#/components/schemas/MarkerObs' }
-        marker_side: { $ref: '#/components/schemas/MarkerObs' }
+        marker_front:
+          oneOf:
+            - { $ref: '#/components/schemas/MarkerObs' }
+            - { type: 'null' }
+        marker_side:
+          oneOf:
+            - { $ref: '#/components/schemas/MarkerObs' }
+            - { type: 'null' }
         silhouette_front:
           oneOf:
             - { $ref: '#/components/schemas/SilhouetteFront' }

@@ -26,7 +26,8 @@ interface OrientationLock {
 }
 type Step = 'download' | 'who' | 'camera' | 'motion' | 'place';
 const { betaMin, betaMax, gammaMax, releaseMarginDeg } = CAPTURE_CONFIG.level;
-const isLevel = (tilt: Tilt) => tilt.beta >= betaMin && tilt.beta <= betaMax && Math.abs(tilt.gamma) <= gammaMax;
+const isLevel = (tilt: Tilt) =>
+  tilt.beta >= betaMin && tilt.beta <= betaMax && Math.abs(tilt.gamma) <= gammaMax;
 const isNearLevel = (tilt: Tilt) =>
   tilt.beta >= betaMin - releaseMarginDeg &&
   tilt.beta <= betaMax + releaseMarginDeg &&
@@ -36,7 +37,10 @@ const SIMULATE_LEVEL = import.meta.env.DEV || import.meta.env.MODE === 'mock';
 
 const CARD = 'p-5 rounded-2xl border border-[var(--vt-line)] bg-white flex flex-col gap-4';
 
-const VolumeCheck: React.FC<{ onHeard: () => void; onHelper: () => void }> = ({ onHeard, onHelper }) => {
+const VolumeCheck: React.FC<{ onHeard: () => void; onHelper: () => void }> = ({
+  onHeard,
+  onHelper,
+}) => {
   const { t } = useI18n();
   const [played, setPlayed] = useState(false);
   const [noes, setNoes] = useState(0);
@@ -49,7 +53,11 @@ const VolumeCheck: React.FC<{ onHeard: () => void; onHelper: () => void }> = ({ 
   return (
     <section className={CARD} aria-label={t('volumeTitle')}>
       <h2 className="font-bold">{t('volumeTitle')}</h2>
-      <Button variant="outline" onClick={play} icon={<Volume2 aria-hidden="true" className="w-5 h-5" />}>
+      <Button
+        variant="outline"
+        onClick={play}
+        icon={<Volume2 aria-hidden="true" className="w-5 h-5" />}
+      >
         {t('volumePlay')}
       </Button>
       {played && (
@@ -63,7 +71,11 @@ const VolumeCheck: React.FC<{ onHeard: () => void; onHelper: () => void }> = ({ 
           </div>
         </>
       )}
-      {noes > 0 && <p role="alert" className="font-medium">{t('volumeUp')}</p>}
+      {noes > 0 && (
+        <p role="alert" className="font-medium">
+          {t('volumeUp')}
+        </p>
+      )}
       {noes > 1 && (
         <Button variant="outline" onClick={onHelper}>
           {t('volumeHelper')}
@@ -73,7 +85,9 @@ const VolumeCheck: React.FC<{ onHeard: () => void; onHelper: () => void }> = ({ 
   );
 };
 
-export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
+export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = ({
+  onNavigate,
+}) => {
   const { t } = useI18n();
   const [step, setStep] = useState<Step>('download');
   const [progress, setProgress] = useState<number | null>(null);
@@ -87,6 +101,7 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
   const [tilt, setTilt] = useState<Tilt>({ beta: 90, gamma: 0 });
   const [sensor, setSensor] = useState<'waiting' | 'on' | 'absent'>('waiting');
   const [levelHeld, setLevelHeld] = useState(false);
+  const [userSkipped, setUserSkipped] = useState(false);
   const [heard, setHeard] = useState(false);
   const [sizeMb, setSizeMb] = useState(25);
   const [doneMb, setDoneMb] = useState(0);
@@ -110,11 +125,13 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
   const memoryGb = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null;
 
   useEffect(() => {
-    void import('../../vision/download').then(async ({ fetchManifest, filesFor, missingFiles, sumBytes }) => {
-      const manifest = await fetchManifest();
-      setSizeMb(Math.ceil(sumBytes(filesFor(manifest, memoryGb)) / 1_048_576));
-      if (!(await missingFiles(manifest, memoryGb)).length) setProgress(100);
-    }).catch(() => {});
+    void import('../../vision/download')
+      .then(async ({ fetchManifest, filesFor, missingFiles, sumBytes }) => {
+        const manifest = await fetchManifest();
+        setSizeMb(Math.ceil(sumBytes(filesFor(manifest, memoryGb)) / 1_048_576));
+        if (!(await missingFiles(manifest, memoryGb)).length) setProgress(100);
+      })
+      .catch(() => {});
   }, [memoryGb]);
 
   const download = async () => {
@@ -189,7 +206,12 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
     voiceGuide.unlock();
     let result = await requestCameraPermission(chosen);
     // A4: a front camera that cannot give 1080p is hidden from now on, and the rear camera is used.
-    if (chosen === 'user' && result.ok && result.streamMax && result.streamMax < CAPTURE_CONFIG.frames.frontCameraLongEdge) {
+    if (
+      chosen === 'user' &&
+      result.ok &&
+      result.streamMax &&
+      result.streamMax < CAPTURE_CONFIG.frames.frontCameraLongEdge
+    ) {
       result = { ok: false, reason: 'unavailable' };
     }
     if (chosen === 'user' && !result.ok && result.reason === 'unavailable') {
@@ -198,12 +220,18 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
       setFacing(chosen);
       setFrontOffered(false);
       setFrontFellBack(true);
-      vtStorage.saveDraft({ ...vtStorage.getDraft(), camera_facing: chosen, front_camera_unavailable: true });
+      vtStorage.saveDraft({
+        ...vtStorage.getDraft(),
+        camera_facing: chosen,
+        front_camera_unavailable: true,
+      });
       result = await requestCameraPermission(chosen);
     }
     if (!result.ok) {
       setCameraIssue(result.reason);
-      captureSession.send({ type: result.reason === 'denied' ? 'PERMISSION_DENIED' : 'CAMERA_UNAVAILABLE' });
+      captureSession.send({
+        type: result.reason === 'denied' ? 'PERMISSION_DENIED' : 'CAMERA_UNAVAILABLE',
+      });
       return;
     }
     // Below 1280 px this camera cannot measure (10.1.1). Zero means the browser did not say.
@@ -214,7 +242,10 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
     }
     const draft = vtStorage.getDraft();
     if (draft.preflight && result.streamMax) {
-      vtStorage.saveDraft({ ...draft, preflight: { ...draft.preflight, stream_max: result.streamMax } });
+      vtStorage.saveDraft({
+        ...draft,
+        preflight: { ...draft.preflight, stream_max: result.streamMax },
+      });
     }
     if (motionNeedsPermission()) {
       setStep('motion');
@@ -224,18 +255,26 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
     setStep('place');
   };
 
-  const allowMotion = async () => {
-    const answer = await requestMotionPermission();
-    if (answer === 'denied') {
-      setMotionDenied(true);
-      captureSession.send({ type: 'MOTION_DENIED' });
-    } else {
-      captureSession.send({ type: 'PERMISSIONS_OK' });
-    }
+  // Skipping here is the same as refusing the permission: the tilt is not checked (D53).
+  const skipMotion = () => {
+    setMotionDenied(true);
+    captureSession.send({ type: 'MOTION_DENIED' });
     setStep('place');
   };
 
-  const skipLevel = motionDenied || sensor === 'absent';
+  const allowMotion = async () => {
+    const answer = await requestMotionPermission();
+    if (answer === 'denied') {
+      skipMotion();
+      return;
+    }
+    captureSession.send({ type: 'PERMISSIONS_OK' });
+    setStep('place');
+  };
+
+  // The client may also skip the check by choice (D53); it is recorded as level_unchecked all the same.
+  const noSensor = motionDenied || sensor === 'absent';
+  const skipLevel = noSensor || userSkipped;
   // Voice guidance needs to be heard (A3 item 2); a client who sees the screen is guided visually (A4).
   const volumeOk = mode === 'assisted' || captureSession.cameraFacing === 'user' || heard;
   const canStart = (levelHeld || skipLevel) && volumeOk;
@@ -248,6 +287,7 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
       .requestFullscreen?.({ navigationUI: 'hide' })
       .then(() => (screen.orientation as OrientationLock).lock?.('portrait'))
       .catch(() => {});
+    captureSession.volumeHeard = heard;
     captureSession.send({ type: skipLevel ? 'LEVEL_SKIPPED' : 'LEVEL_OK' });
     onNavigate('/capture/front');
   };
@@ -262,8 +302,16 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
       <ProgressSteps current={2} />
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{t('setupTitle')}</h1>
-        <button type="button" onClick={toggleMute} className="min-h-12 flex items-center gap-1.5 text-sm font-medium cursor-pointer">
-          {muted ? <VolumeX aria-hidden="true" className="w-5 h-5" /> : <Volume2 aria-hidden="true" className="w-5 h-5" />}
+        <button
+          type="button"
+          onClick={toggleMute}
+          className="min-h-12 flex items-center gap-1.5 text-sm font-medium cursor-pointer"
+        >
+          {muted ? (
+            <VolumeX aria-hidden="true" className="w-5 h-5" />
+          ) : (
+            <Volume2 aria-hidden="true" className="w-5 h-5" />
+          )}
           <span>{muted ? t('unmuteToggle') : t('muteToggle')}</span>
         </button>
       </div>
@@ -272,7 +320,11 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
         <section className={CARD}>
           <h2 className="font-bold">{t('modelDownloadTitle')}</h2>
           <p>{t('modelDownloadPrompt', { mb: sizeMb })}</p>
-          {failed && <p role="alert" className="font-medium">{t('downloadFailed')}</p>}
+          {failed && (
+            <p role="alert" className="font-medium">
+              {t('downloadFailed')}
+            </p>
+          )}
           {progress !== null && (
             <div>
               <div
@@ -294,7 +346,11 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
           <div className="flex gap-3">
             {progress !== 100 ? (
               <>
-                <Button onClick={() => void download()} disabled={progress !== null} className="flex-1">
+                <Button
+                  onClick={() => void download()}
+                  disabled={progress !== null}
+                  className="flex-1"
+                >
                   {t('downloadNow')}
                 </Button>
                 <Button variant="outline" onClick={() => setStep('who')} className="flex-1">
@@ -339,8 +395,12 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
       {step === 'camera' && (
         <section className={CARD}>
           <p>{t('allowCameraRationale')}</p>
-          {__VT_FRONT_CAMERA__ && frontFellBack && <Banner tone="warn">{t('frontCameraTooSmall')}</Banner>}
-          <Button onClick={() => void allowCamera()}>{cameraIssue ? t('retry') : t('allowCamera')}</Button>
+          {__VT_FRONT_CAMERA__ && frontFellBack && (
+            <Banner tone="warn">{t('frontCameraTooSmall')}</Banner>
+          )}
+          <Button onClick={() => void allowCamera()}>
+            {cameraIssue ? t('retry') : t('allowCamera')}
+          </Button>
           {cameraIssue === 'denied' && (
             <div role="alert" className="text-sm space-y-1">
               <p className="font-semibold">{t('cameraDeniedTitle')}</p>
@@ -361,6 +421,9 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
         <section className={CARD}>
           <p>{t('allowMotionRationale')}</p>
           <Button onClick={() => void allowMotion()}>{t('allowMotion')}</Button>
+          <Button variant="text" onClick={skipMotion}>
+            {t('levelSkip')}
+          </Button>
         </section>
       )}
 
@@ -370,7 +433,14 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
             <h2 className="font-bold">{t('placePhoneTitle')}</h2>
             <p className="text-sm">{t('placePhoneInstructions')}</p>
             {skipLevel ? (
-              <Banner tone="warn">{t('levelSkippedNotice')}</Banner>
+              <>
+                <Banner tone="warn">{t('levelSkippedNotice')}</Banner>
+                {!noSensor && (
+                  <Button variant="text" onClick={() => setUserSkipped(false)}>
+                    {t('levelUse')}
+                  </Button>
+                )}
+              </>
             ) : (
               <div className="p-4 rounded-xl bg-slate-900 text-white flex flex-col items-center gap-3">
                 <LevelBubble beta={tilt.beta} gamma={tilt.gamma} size="lg" />
@@ -384,10 +454,19 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
                     t('levelBubblePrompt')
                   )}
                 </p>
+                <Button
+                  variant="text"
+                  onClick={() => setUserSkipped(true)}
+                  className="text-white underline"
+                >
+                  {t('levelSkip')}
+                </Button>
               </div>
             )}
           </section>
-          {__VT_FRONT_CAMERA__ && frontFellBack && <Banner tone="warn">{t('frontCameraTooSmall')}</Banner>}
+          {__VT_FRONT_CAMERA__ && frontFellBack && (
+            <Banner tone="warn">{t('frontCameraTooSmall')}</Banner>
+          )}
           {mode === 'self' && captureSession.cameraFacing !== 'user' && !heard && (
             <VolumeCheck
               onHeard={() => setHeard(true)}
@@ -398,7 +477,9 @@ export const PhoneSetupView: React.FC<{ onNavigate: (path: string) => void }> = 
               }}
             />
           )}
-          {heard && mode === 'self' && <p className="font-medium text-emerald-900">{t('volumeOk')}</p>}
+          {heard && mode === 'self' && (
+            <p className="font-medium text-emerald-900">{t('volumeOk')}</p>
+          )}
           <Button onClick={start} disabled={!canStart} size="xl" className="w-full">
             {t('readyStart')}
           </Button>

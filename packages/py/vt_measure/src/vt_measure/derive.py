@@ -24,6 +24,7 @@ REASONS = (
     "chest_level_mismatch",
     "view_failed",
     "free_arm_unknown",
+    "scale_from_height",
 )
 FRONT_SITES = frozenset({"stature", "shoulder", "chest", "waist", "hip", "sleeve", "inleg", "neck"})
 SIDE_SITES = frozenset({"chest", "waist", "hip", "outleg", "neck"})
@@ -206,11 +207,15 @@ def identify_free_arm(landmarks: Sequence[Data], marker: Data | None, rules: Dat
 
 
 def _view_scale(silhouette: Data | None, landmarks: Any, marker: Data | None, rules: Data,
-                correction_mm: float) -> float | None:  # fmt: skip
+                correction_mm: float, height_mm: float) -> float | None:  # fmt: skip
     if silhouette is None or landmarks is None:
         return None
     if silhouette["mask_bottom_px"] <= silhouette["mask_top_px"]:
         return None
+    if marker is None:
+        # No sheet: the stated height over the mask's height, with no depth correction.
+        stated: float = height_mm / (silhouette["mask_bottom_px"] - silhouette["mask_top_px"])
+        return stated
     scale = marker_scale(marker, silhouette["image_w"], rules)
     if scale is None:
         return None
@@ -220,20 +225,21 @@ def _view_scale(silhouette: Data | None, landmarks: Any, marker: Data | None, ru
 
 def _build_views(data: Data, rules: Data) -> tuple[View, View]:
     correction = rules["scale"]["depth_correction_mm"]
+    height_mm = data["covariates"]["height_mm_entered"]
     front_landmarks = data["landmarks_front"]
     side_landmarks = data["landmarks_side"]
     front = View(
         data["silhouette_front"],
         front_landmarks,
         _view_scale(data["silhouette_front"], front_landmarks, data["marker_front"], rules,
-                    correction["front"]),
+                    correction["front"], height_mm),
         (11, 12), (23, 24), (25, 26),
     )  # fmt: skip
     side = View(
         data["silhouette_side"],
         side_landmarks,
         _view_scale(data["silhouette_side"], side_landmarks, data["marker_side"], rules,
-                    correction["side"]),
+                    correction["side"], height_mm),
     )  # fmt: skip
     if side_landmarks is not None:
         right = side_landmarks[12]["visibility"] + side_landmarks[24]["visibility"]
@@ -409,18 +415,24 @@ def derive(data: Data, rules: Data) -> Derivation:
 
     stature_scale: float | None = None
     disagreement: float | None = None
+    front_markerless = data["marker_front"] is None
+    from_height = front_markerless or data["marker_side"] is None
     if front.ok:
         assert front.silhouette is not None and front.scale is not None
         height_px = front.silhouette["mask_bottom_px"] - front.silhouette["mask_top_px"]
         stature_scale = covariates["height_mm_entered"] / height_px
-        disagreement = round_for_limit(abs(front.scale - stature_scale) / front.scale * 100)
+        if front_markerless:
+            stature_scale = front.scale
+        else:
+            disagreement = round_for_limit(abs(front.scale - stature_scale) / front.scale * 100)
 
     free_arm = session.get("free_arm")
     arm = free_arm
     if arm is None:
         arm = _clearer_arm(data["landmarks_front"]) if data["landmarks_front"] else "right"
-        for site in FREE_ARM_SITES:
-            notes.warn(site, "free_arm_unknown")
+        if not front_markerless:
+            for site in FREE_ARM_SITES:
+                notes.warn(site, "free_arm_unknown")
 
     results: dict[str, SiteResult] = {}
     scale_cfg = rules["scale"]
@@ -441,13 +453,17 @@ def derive(data: Data, rules: Data) -> Derivation:
                 notes.warn(site, "landmark_low")
 
         for name, used in (("marker_front", FRONT_SITES), ("marker_side", SIDE_SITES)):
-            if site in used and data[name]["confidence"] < flags["marker_conf_check"]:
+            marker = data[name]
+            weak = marker is not None and marker["confidence"] < flags["marker_conf_check"]
+            if site in used and weak:
                 notes.warn(site, "marker_weak")
         if disagreement is not None:
             over_retake = disagreement > scale_cfg["stature_disagree_retake_pct"]
             over_check = disagreement > scale_cfg["stature_disagree_check_pct"]
             if over_retake or (over_check and site in SCALE_BAND_SITES):
                 notes.warn(site, "scale_disagree")
+        if from_height:
+            notes.warn(site, "scale_from_height")
         if session["level_unchecked"]:
             notes.warn(site, "level_unchecked")
         if covariates["clothing_fit"] == "loose" and site in LOOSE_SITES:

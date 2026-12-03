@@ -4,9 +4,13 @@ import { CAPTURE_CONFIG } from './config';
 
 export interface CombinedView {
   landmarks: Landmark[];
-  marker: MarkerObs;
+  /** Null when the build does not use the sheet (D56). */
+  marker: MarkerObs | null;
   silhouette: SilhouetteFront | SilhouetteSide;
-  marker_confidence: number;
+  marker_confidence: number | null;
+  /** The frame's size in pixels, from the stored silhouette. */
+  image_w: number;
+  image_h: number;
   still_source: 'imagecapture' | 'canvas';
   /** Held in memory for M7 and released by the session. It never joins the profile. */
   mask: PersonMask | null;
@@ -20,7 +24,8 @@ export function median(values: number[]): number {
 
 /** Null means more than two frames were unusable, so the client is asked to try again. */
 export function combineBurst({ frames, still, mask = null }: BurstResult): CombinedView | null {
-  const good = frames.filter((frame) => frame.landmarks && frame.marker);
+  const useSheet = CAPTURE_CONFIG.useSheet;
+  const good = frames.filter((frame) => frame.landmarks && (!useSheet || frame.marker));
   if (frames.length - good.length > CAPTURE_CONFIG.burst.maxBadFrames || !good.length) return null;
 
   const landmarks = good[0].landmarks!.map((_, i) => {
@@ -33,6 +38,19 @@ export function combineBurst({ frames, still, mask = null }: BurstResult): Combi
     };
   });
 
+  const { image_w, image_h } = good[good.length - 1].silhouette;
+  if (!useSheet) {
+    return {
+      landmarks,
+      marker: null,
+      silhouette: good[good.length - 1].silhouette,
+      marker_confidence: null,
+      image_w,
+      image_h,
+      still_source: 'canvas',
+      mask,
+    };
+  }
   const markers = good.map((frame) => frame.marker!);
   const medians = markers[0].corners.map((_, i) => [
     median(markers.map((m) => m.corners[i][0])),
@@ -68,6 +86,8 @@ export function combineBurst({ frames, still, mask = null }: BurstResult): Combi
     },
     silhouette: good[good.length - 1].silhouette,
     marker_confidence,
+    image_w,
+    image_h,
     still_source: useStill ? 'imagecapture' : 'canvas',
     mask,
   };

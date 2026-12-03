@@ -232,6 +232,7 @@ FlagReason = Literal[
     "chest_level_mismatch",
     "view_failed",
     "free_arm_unknown",
+    "scale_from_height",
 ]
 ClothingFit = Literal["fitted", "loose"]
 CheckState = Literal["pass", "fail", "skipped"]
@@ -418,8 +419,8 @@ class MeasurementProfilePayload(Input):
     session: CaptureSession
     landmarks_front: LandmarkSet
     landmarks_side: LandmarkSet
-    marker_front: MarkerObs
-    marker_side: MarkerObs
+    marker_front: MarkerObs | None
+    marker_side: MarkerObs | None
     silhouette_front: SilhouetteFront
     silhouette_side: SilhouetteSide
     measurements: Annotated[list[Measurement], Field(min_length=9, max_length=9)]
@@ -484,8 +485,8 @@ class MeasurementProfile(BaseModel):
     session: CaptureSession
     landmarks_front: list[Landmark]
     landmarks_side: list[Landmark]
-    marker_front: MarkerObs
-    marker_side: MarkerObs
+    marker_front: MarkerObs | None
+    marker_side: MarkerObs | None
     silhouette_front: SilhouetteFront | None
     silhouette_side: SilhouetteSide | None
     measurements: list[Measurement]

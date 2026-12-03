@@ -24,7 +24,6 @@ const CLIENT_ROUTES = [
   '/',
   '/start',
   '/check',
-  '/sheet',
   '/saved',
   '/me',
   '/help',
@@ -249,10 +248,6 @@ async function toCapture(page: Page, d: Dict) {
   await page.getByRole('button', { name: d.openCamera }).click();
   await expect(page).toHaveURL(/\/check/);
   await page.getByRole('button', { name: d.continue, exact: true }).click({ timeout: 15_000 });
-  await expect(page).toHaveURL(/\/sheet/);
-  await page.getByText(d.sheetOptionTailor, { exact: true }).click();
-  await page.getByRole('button', { name: d.printCheckYes }).click();
-  await page.getByRole('button', { name: d.continue, exact: true }).click();
   await expect(page).toHaveURL(/\/setup/);
   await settle(page);
   await checkScreen(page, `/setup ${locale}`, locale);
