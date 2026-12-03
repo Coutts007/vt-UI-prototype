@@ -21,8 +21,7 @@ export const en = {
 
   // Welcome Screen
   welcomeTitle: 'Get your tailoring measurements with your phone',
-  welcomeSubtitle:
-    'Stand your phone on a chair and step back so your whole body is in view. Your photos never leave this phone.',
+  welcomeSubtitle: 'Stand your phone on a chair and step back so your whole body is in view. Your photos never leave this phone.',
   chooseLanguage: 'Choose your language',
   iHaveMeasurements: 'I already have measurements saved',
   howItWorks: 'How it works',
@@ -47,8 +46,7 @@ export const en = {
   clothingLabel: 'What are you wearing?',
   clothingFitted: 'Fitted (T-shirt, leggings or fitted trousers)',
   clothingLoose: 'Loose',
-  clothingLooseWarning:
-    'Loose clothes make measurements too big. Please change into fitted clothes if you can.',
+  clothingLooseWarning: 'Loose clothes make measurements too big. Please change into fitted clothes if you can.',
   consentNextNotice: 'You will be asked for consent next.',
 
   // Consent Screen (/consent)
@@ -64,8 +62,7 @@ export const en = {
 
   // Declined Screen (/declined)
   declinedTitle: 'You chose not to continue',
-  declinedBody:
-    'No photos were taken and no personal data was saved. You can always visit your tailor in person to be measured with a tape.',
+  declinedBody: 'No photos were taken and no personal data was saved. You can always visit your tailor in person to be measured with a tape.',
   clearEnteredDetails: 'Clear entered details',
 
   // Phone Check (/check)
@@ -88,21 +85,17 @@ export const en = {
 
   // Measuring Sheet (/sheet)
   sheetTitle: 'Get the Measuring Sheet',
-  sheetIntro:
-    'You need an A4 measuring sheet with the square ArUco marker. Hold it flat facing the camera.',
+  sheetIntro: 'You need an A4 measuring sheet with the square ArUco marker. Hold it flat facing the camera.',
   sheetOptionTailor: 'My tailor gave me a sheet',
   sheetOptionPrint: 'Print it (Download PDF)',
   sheetOptionPreview: 'Show me what it looks like',
   printCheckTitle: 'Print verification test',
-  printCheckIntro:
-    'Check the 10 cm test line on your sheet with a ruler or tape, or check if a bank card fits the card outline.',
+  printCheckIntro: 'Check the 10 cm test line on your sheet with a ruler or tape, or check if a bank card fits the card outline.',
   printCheckPrompt: 'Is the test line exactly 10 cm, or does a bank card fit exactly in the box?',
   printCheckYes: 'Yes, exactly 10 cm',
   printCheckNo: 'No, it is different',
-  printCheckFailedAlert:
-    'Your sheet printed at the wrong size. Print again at 100% or ask your tailor for one.',
-  sheetTips:
-    'Keep it flat (glue to cardboard if possible), do not fold through the black square, and keep fingers off the marker.',
+  printCheckFailedAlert: 'Your sheet printed at the wrong size. Print again at 100% or ask your tailor for one.',
+  sheetTips: 'Keep it flat (glue to cardboard if possible), do not fold through the black square, and keep fingers off the marker.',
 
   // Phone Setup (/setup)
   setupTitle: 'Set up your phone',
@@ -117,19 +110,17 @@ export const en = {
   seeScreenQuestion: 'Can you see the screen from where you will stand?',
   seeScreenNo: 'No — use the rear camera. The phone will tell you what to change.',
   seeScreenYes: 'Yes — use the front camera (you will see yourself)',
-  frontCameraTooSmall:
-    'The front camera on this phone cannot give enough detail, so the rear camera is used. The phone will tell you what to change.',
+  frontCameraTooSmall: 'The front camera on this phone cannot give enough detail, so the rear camera is used. The phone will tell you what to change.',
   switchToRear: 'Use the rear camera',
   switchToFront: 'Use the front camera',
   allowCamera: 'Allow camera',
   allowCameraRationale: 'Virtual Tailor needs the camera to see you. Photos stay on this phone.',
   allowMotion: 'Allow motion tilt sensors',
   placePhoneTitle: 'Place the phone upright',
-  placePhoneInstructions:
-    'Prop your phone on a chair seat against the backrest at navel height, camera facing a clear wall. Stand back far enough that your whole body fits in the frame, head to feet (about 1.5 to 3 m).',
+  placePhoneInstructions: 'Prop your phone on a chair seat against the backrest at navel height, camera facing a clear wall. Stand back far enough that your whole body fits in the frame, head to feet (about 1.5 to 3 m).',
   levelBubblePrompt: 'Lean the phone until the bubble is in the middle and the tick turns green.',
   levelSuccessChime: 'Level! Phone is upright.',
-  readyStart: "I'm ready — Start",
+  readyStart: 'I\'m ready — Start',
   walkAwayPrompt: 'Go and stand against the wall. Face the phone.',
   walkToWallCountdown: 'Walk to the wall… {n}',
 
@@ -143,8 +134,7 @@ export const en = {
   stopMeasuringConfirm: 'Stop measuring?',
   sheetHere: 'Sheet here',
   holdStill: 'Hold still…',
-  sideViewTransition:
-    'Turn to your right so your right shoulder faces the phone. Let your arms hang a little forward.',
+  sideViewTransition: 'Turn to your right so your right shoulder faces the phone. Let your arms hang a little forward.',
 
   // Live Checks
   checkLevel: 'Level',
@@ -210,12 +200,12 @@ export const en = {
   // Saved (/saved)
   savedTitleSynced: 'Saved and sent to your tailor ✓',
   savedTitlePending: 'Saved on this phone. It will send by itself when you are online.',
-  savedTitleRejected: "Your tailor's code could not be found. Check the code with your tailor.",
+  savedTitleRejected: 'Your tailor\'s code could not be found. Check the code with your tailor.',
   yourCode: 'Your code',
   measuredAt: 'Measured',
   tailorWillContact: 'Your tailor will contact you.',
   tellTailorWhatsApp: 'Tell your tailor on WhatsApp',
-  sharedPhonePrompt: "Is this someone else's phone? Clear my details from this phone",
+  sharedPhonePrompt: 'Is this someone else\'s phone? Clear my details from this phone',
   measureAgain: 'Measure again',
 
   // My Measurements (/me)
@@ -223,16 +213,14 @@ export const en = {
   noMeasurementsYet: 'No measurements saved yet.',
   measureNow: 'Measure now',
   deleteMyData: 'Delete my data',
-  deleteMyDataConfirm:
-    "We will delete these measurements from this phone and ask your tailor's system to delete them too.",
+  deleteMyDataConfirm: 'We will delete these measurements from this phone and ask your tailor\'s system to delete them too.',
   withdrawConsent: 'Withdraw consent',
   withdrawnSuccess: 'Consent withdrawn and data queued for deletion.',
 
   // Help & Privacy
   helpTitle: 'How to Measure',
   privacyTitle: 'Privacy & Your Rights',
-  dpaKenyaNotice:
-    'Governed by the Kenya Data Protection Act, 2019. You have the right to access, port, or request deletion of your measurements at any time.',
+  dpaKenyaNotice: 'Governed by the Kenya Data Protection Act, 2019. You have the right to access, port, or request deletion of your measurements at any time.',
 
   // Sites (Measurements)
   site_stature: 'Height',
@@ -277,8 +265,7 @@ export const en = {
   directoryRateLimited: 'Too many codes from this network. Try again later.',
   directoryMore: 'Show more',
   directoryCodeFor: 'Your code for {name}',
-  directoryCodeNote:
-    'It is saved on this phone. Keep it: this is how your tailor finds your measurements.',
+  directoryCodeNote: 'It is saved on this phone. Keep it: this is how your tailor finds your measurements.',
   directoryCopy: 'Copy code',
   directoryCopied: 'Copied',
   directoryCopyFailed: 'Could not copy. Write the code down.',
@@ -292,8 +279,7 @@ export const en = {
   specialty_traditional: 'Traditional wear',
   specialty_casual: 'Casual wear',
   privacyListedTitle: 'Tailors in the directory',
-  privacyListedBody:
-    'A listed tailor chooses to publish their business name, area, specialties, a short description and, if they wish, a phone number. Getting a code from the directory asks nothing about you.',
+  privacyListedBody: 'A listed tailor chooses to publish their business name, area, specialties, a short description and, if they wish, a phone number. Getting a code from the directory asks nothing about you.',
   // Shell and errors (M3)
   navHome: 'Go home',
   errorForbiddenTitle: 'You cannot open this page',
@@ -324,10 +310,9 @@ export const en = {
   retentionMonthsLabel: 'Retention in months',
 
   // M5 client flow
-  declinedUnsent:
-    '{n} measurements on this phone have not been sent. They stay here until they are sent or removed in My measurements.',
+  declinedUnsent: '{n} measurements on this phone have not been sent. They stay here until they are sent or removed in My measurements.',
   pfWaiting: 'Waiting',
-  syncRejectedNotice: "A tailor's code was not found. Open My measurements to correct it.",
+  syncRejectedNotice: 'A tailor\'s code was not found. Open My measurements to correct it.',
   welcomeEnHint: 'Choose your language',
   welcomeEnGo: 'Continue in English',
   welcomeSwHint: 'Chagua lugha yako',
@@ -340,8 +325,7 @@ export const en = {
   detailsCleared: 'Your details have been cleared from this phone.',
   checkAgain: 'Check again',
   proceedAnyway: 'Proceed anyway',
-  proceedAnywayNote:
-    'Only one check did not pass ({check}). You can still try, but measuring may be slow or less exact.',
+  proceedAnywayNote: 'Only one check did not pass ({check}). You can still try, but measuring may be slow or less exact.',
   pfPass: 'Passed',
   pfCaution: 'Caution',
   pfFail: 'Failed',
@@ -367,11 +351,9 @@ export const en = {
   volumeHelper: 'Use a helper instead',
   volumeOk: 'Sound is working.',
   cameraDeniedTitle: 'The camera is blocked. To allow it:',
-  cameraDeniedChrome:
-    'Chrome: tap the icon beside the address, then Permissions, then Camera, then Allow.',
+  cameraDeniedChrome: 'Chrome: tap the icon beside the address, then Permissions, then Camera, then Allow.',
   cameraDeniedSafari: 'Safari: open Settings, then Safari, then Camera, then Allow.',
-  cameraDeniedSamsung:
-    'Samsung Internet: tap the menu, then Settings, then Sites and downloads, then Site permissions.',
+  cameraDeniedSamsung: 'Samsung Internet: tap the menu, then Settings, then Sites and downloads, then Site permissions.',
   allowMotionRationale: 'We use the tilt sensor only to check the phone is straight.',
   levelSkippedNotice: 'Tilt not checked: some measurements may be marked Check.',
   levelSkip: 'Skip the tilt check',
@@ -381,16 +363,11 @@ export const en = {
   syncPending: 'Waiting to send',
   syncConflict: 'Newer version saved',
   syncRejected: 'Code not found',
-  syncNeedsHelp:
-    'These measurements could not be sent after several tries. Ask your tailor for help.',
-  syncSecretRefused:
-    'The server did not accept this phone for this code, so these measurements have not been sent. They are still on this phone. Ask your tailor for help.',
-  syncNoSecret:
-    'This phone could not keep the key it needs for this code, so these measurements have not been sent. They are still on this phone. Ask your tailor for help.',
-  deletionSecretRefused:
-    "The server did not accept this phone for this code, so your data on your tailor's system has not been deleted. Ask your tailor for help.",
-  deletionNoSecret:
-    "This phone does not have the key for this code, so your data on your tailor's system has not been deleted. Ask your tailor for help.",
+  syncNeedsHelp: 'These measurements could not be sent after several tries. Ask your tailor for help.',
+  syncSecretRefused: "The server did not accept this phone for this code, so these measurements have not been sent. They are still on this phone. Ask your tailor for help.",
+  syncNoSecret: "This phone could not keep the key it needs for this code, so these measurements have not been sent. They are still on this phone. Ask your tailor for help.",
+  deletionSecretRefused: "The server did not accept this phone for this code, so your data on your tailor's system has not been deleted. Ask your tailor for help.",
+  deletionNoSecret: "This phone does not have the key for this code, so your data on your tailor's system has not been deleted. Ask your tailor for help.",
   syncOverdue: 'Some measurements have waited over a week to send. Connect to the internet.',
   storageWarning: 'Open Virtual Tailor once you are online so your measurements are sent.',
   hdrTailorLogin: 'Tailor login',
@@ -409,8 +386,7 @@ export const en = {
   hdrMenu: 'Menu',
   hdrSignOut: 'Sign out',
   captureFooter: 'Photos stay on this phone.',
-  captureUnavailable:
-    'Measuring could not start. Connect to the internet once to finish setting up, then try again.',
+  captureUnavailable: 'Measuring could not start. Connect to the internet once to finish setting up, then try again.',
   downloadFailed: 'Connect to the internet once to finish setting up.',
   modelsDownloaded: 'Downloaded',
   checksLabel: 'Capture checks',
@@ -431,14 +407,12 @@ export const en = {
   simulatedVisionBanner: 'Simulated vision: nothing is being measured (test build only).',
   saveFailed: 'Could not save on this phone. Your measurements are still here; try again.',
   reviewFooter: 'Saved measurements stay on this phone until you have a connection.',
-  savedTitleConflict:
-    'A newer version of your measurements is saved. Your tailor has the latest one.',
+  savedTitleConflict: 'A newer version of your measurements is saved. Your tailor has the latest one.',
   changeCode: 'Change code',
   shareText: 'Hello, I have sent my Virtual Tailor measurements. My code is {code}.',
   sharedPhoneTitle: 'Clear my details',
   sharedPhoneBody: 'Your details will be cleared from this phone. Your tailor keeps what was sent.',
-  sharedPhoneUnsent:
-    '{n} not sent yet. These stay on this phone until they are sent or you remove them.',
+  sharedPhoneUnsent: '{n} not sent yet. These stay on this phone until they are sent or you remove them.',
   installOffer: 'Add to home screen',
   installIos: 'To add this to your home screen: Share, then Add to Home Screen.',
   allProfiles: 'All measurements',
@@ -449,14 +423,13 @@ export const en = {
   checksSummaryLine: 'Front: {front} of {total} passed · Side: {side} of {total} passed',
   deleteSecondConfirm: 'Are you sure? This cannot be undone.',
   deleteYes: 'Yes, delete',
-  deletedNotice: "Deleted from this phone. We have asked your tailor's system to delete them too.",
+  deletedNotice: 'Deleted from this phone. We have asked your tailor\'s system to delete them too.',
   playInstructions: 'Play instructions',
   helpListen: 'Listen to the phone; it will tell you what to change.',
   helpBeforeTitle: 'Before you start',
   helpBeforeBody: 'Wear fitted clothes. Find a plain wall and good light. Have your height ready.',
   helpSetupTitle: 'Set up the phone',
-  helpSetupBody:
-    'Stand the phone upright on a table at about waist height, facing a clear wall, far enough back that your whole body fits.',
+  helpSetupBody: 'Stand the phone upright on a table at about waist height, facing a clear wall, far enough back that your whole body fits.',
   helpFrontTitle: 'Front view',
   helpFrontBody: 'Face the phone, feet a little apart. Let both arms hang clear of your body.',
   helpSideTitle: 'Side view',
@@ -475,16 +448,13 @@ export const en = {
   privacyTailor3: 'Your phone model and browser, to find faults',
   privacyTailor4: 'No photos, ever',
   privacyRetentionTitle: 'How long we keep it',
-  privacyRetentionBody:
-    'Photos are never kept. Your tailor keeps measurements for a set time, then they are deleted.',
+  privacyRetentionBody: 'Photos are never kept. Your tailor keeps measurements for a set time, then they are deleted.',
   privacyS26Title: 'Your rights (section 26)',
-  privacyS26Body:
-    'Under section 26 of the Data Protection Act 2019 you may be told how your data is used, see it, object, and have it corrected or deleted.',
+  privacyS26Body: 'Under section 26 of the Data Protection Act 2019 you may be told how your data is used, see it, object, and have it corrected or deleted.',
   privacyS32Title: 'Withdrawing consent (section 32)',
   privacyS32Body: 'Under section 32 you may withdraw consent at any time, from My measurements.',
   privacyOdpcTitle: 'How to complain',
-  privacyOdpcBody:
-    'You may complain to the Office of the Data Protection Commissioner (ODPC), Kenya.',
+  privacyOdpcBody: 'You may complain to the Office of the Data Protection Commissioner (ODPC), Kenya.',
   privacyContactTitle: 'Contacts',
   privacyContactBody: '[CONFIRM] Contact details to be supplied by the owner.',
   iso_stature: 'stature, ISO 8559-1',
@@ -521,8 +491,7 @@ export const en = {
   reason_mask_gap: 'Gap in outline',
   reasonLong_out_of_range: 'this value looks unusual.',
   reason_out_of_range: 'Unusual value',
-  reasonLong_crotch_not_found:
-    'we could not find the gap between your legs. Stand with feet a little apart.',
+  reasonLong_crotch_not_found: 'we could not find the gap between your legs. Stand with feet a little apart.',
   reason_crotch_not_found: 'Leg gap not found',
   reasonLong_marker_weak: 'the black square was hard to read.',
   reason_marker_weak: 'Sheet hard to read',

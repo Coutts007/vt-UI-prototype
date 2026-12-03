@@ -2,8 +2,7 @@ import type { TranslationKey } from './en';
 
 export const sw: Record<TranslationKey, string> = {
   // Brand & Nav
-  privacyTagline:
-    'Picha hubakia kwenye simu hii pekee. Vipimo pekee ndivyo vinavyotumwa kwa fundi wako.',
+  privacyTagline: 'Picha hubakia kwenye simu hii pekee. Vipimo pekee ndivyo vinavyotumwa kwa fundi wako.',
   english: 'Kiingereza',
   kiswahili: 'Kiswahili',
   back: 'Rudi',
@@ -24,8 +23,7 @@ export const sw: Record<TranslationKey, string> = {
 
   // Welcome Screen
   welcomeTitle: 'Pata vipimo vyako vya ushonaji kwa simu yako',
-  welcomeSubtitle:
-    'Simamisha simu yako kwenye kiti na urudi nyuma ili mwili wako mzima uonekane. Picha zako hazitoki kwenye simu hii kamwe.',
+  welcomeSubtitle: 'Simamisha simu yako kwenye kiti na urudi nyuma ili mwili wako mzima uonekane. Picha zako hazitoki kwenye simu hii kamwe.',
   chooseLanguage: 'Chagua lugha yako',
   iHaveMeasurements: 'Tayari nina vipimo vilivyohifadhiwa',
   howItWorks: 'Jinsi inavyofanya kazi',
@@ -50,8 +48,7 @@ export const sw: Record<TranslationKey, string> = {
   clothingLabel: 'Umevaa nini?',
   clothingFitted: 'Nguo zilizobana (T-shirt na suruali au leggings)',
   clothingLoose: 'Nguo zilizolegea',
-  clothingLooseWarning:
-    'Nguo zilizolegea hufanya vipimo kuwa vikubwa mno. Tafadhali vaa nguo zilizobana ukiweza.',
+  clothingLooseWarning: 'Nguo zilizolegea hufanya vipimo kuwa vikubwa mno. Tafadhali vaa nguo zilizobana ukiweza.',
   consentNextNotice: 'Utaombwa idhini katika hatua inayofuata.',
 
   // Consent Screen (/consent)
@@ -67,8 +64,7 @@ export const sw: Record<TranslationKey, string> = {
 
   // Declined Screen (/declined)
   declinedTitle: 'Umechagua kutoendelea',
-  declinedBody:
-    'Hakuna picha zilizopigwa wala data iliyohifadhiwa. Unaweza kumtembelea fundi wako ana kwa ana ili upimwe kwa utepe.',
+  declinedBody: 'Hakuna picha zilizopigwa wala data iliyohifadhiwa. Unaweza kumtembelea fundi wako ana kwa ana ili upimwe kwa utepe.',
   clearEnteredDetails: 'Futa maelezo yaliyoingizwa',
 
   // Phone Check (/check)
@@ -91,28 +87,22 @@ export const sw: Record<TranslationKey, string> = {
 
   // Measuring Sheet (/sheet)
   sheetTitle: 'Pata Karatasi ya Kipimo',
-  sheetIntro:
-    'Unahitaji karatasi ya A4 yenye alama ya mraba ya ArUco. Ishike ikiwa bapa ikitazama kamera.',
+  sheetIntro: 'Unahitaji karatasi ya A4 yenye alama ya mraba ya ArUco. Ishike ikiwa bapa ikitazama kamera.',
   sheetOptionTailor: 'Fundi wangu alinipa karatasi',
   sheetOptionPrint: 'Chapa (Pakua PDF)',
   sheetOptionPreview: 'Nionyeshe inavyofanana',
   printCheckTitle: 'Jaribio la uhakiki wa uchapaji',
-  printCheckIntro:
-    'Kagua mstari wa jaribio wa sentimita 10 kwenye karatasi yako kwa rula au utepe, au kadi ya benki.',
-  printCheckPrompt:
-    'Je, mstari ni sentimita 10 haswa, au kadi ya benki inatoshea vizuri kwenye kisanduku?',
+  printCheckIntro: 'Kagua mstari wa jaribio wa sentimita 10 kwenye karatasi yako kwa rula au utepe, au kadi ya benki.',
+  printCheckPrompt: 'Je, mstari ni sentimita 10 haswa, au kadi ya benki inatoshea vizuri kwenye kisanduku?',
   printCheckYes: 'Ndiyo, sentimita 10 kamili',
   printCheckNo: 'Hapana, ni tofauti',
-  printCheckFailedAlert:
-    'Karatasi yako ilichapwa kwa ukubwa usio sahihi. Chapa tena kwa asilimia 100 au mwombe fundi wako.',
-  sheetTips:
-    'Iweke bapa (bandika kwenye kadibodi ikiwezekana), usikunje kupitia mraba mweusi, na usizibe alama kwa vidole.',
+  printCheckFailedAlert: 'Karatasi yako ilichapwa kwa ukubwa usio sahihi. Chapa tena kwa asilimia 100 au mwombe fundi wako.',
+  sheetTips: 'Iweke bapa (bandika kwenye kadibodi ikiwezekana), usikunje kupitia mraba mweusi, na usizibe alama kwa vidole.',
 
   // Phone Setup (/setup)
   setupTitle: 'Weka simu yako tayari',
   modelDownloadTitle: 'Upakuaji wa usanidi wa mara ya kwanza',
-  modelDownloadPrompt:
-    'Virtual Tailor inahitaji kupakua takriban MB {mb} mara moja pekee. Tumia Wi-Fi ukiweza.',
+  modelDownloadPrompt: 'Virtual Tailor inahitaji kupakua takriban MB {mb} mara moja pekee. Tumia Wi-Fi ukiweza.',
   downloadNow: 'Pakua sasa',
   downloadLater: 'Baadaye',
   downloadDone: 'Imekamilika. Sasa unaweza kupima bila intaneti.',
@@ -122,17 +112,14 @@ export const sw: Record<TranslationKey, string> = {
   seeScreenQuestion: 'Je, unaweza kuona skrini kutoka pale utakaposimama?',
   seeScreenNo: 'Hapana — tumia kamera ya nyuma. Simu itakuambia cha kubadilisha.',
   seeScreenYes: 'Ndiyo — tumia kamera ya mbele (utajiona)',
-  frontCameraTooSmall:
-    'Kamera ya mbele ya simu hii haiwezi kutoa picha yenye ubora wa kutosha, kwa hiyo kamera ya nyuma itatumika. Simu itakuambia cha kubadilisha.',
+  frontCameraTooSmall: 'Kamera ya mbele ya simu hii haiwezi kutoa picha yenye ubora wa kutosha, kwa hiyo kamera ya nyuma itatumika. Simu itakuambia cha kubadilisha.',
   switchToRear: 'Tumia kamera ya nyuma',
   switchToFront: 'Tumia kamera ya mbele',
   allowCamera: 'Ruhusu kamera',
-  allowCameraRationale:
-    'Virtual Tailor inahitaji kamera kukuona. Picha zinabaki kwenye simu hii pekee.',
+  allowCameraRationale: 'Virtual Tailor inahitaji kamera kukuona. Picha zinabaki kwenye simu hii pekee.',
   allowMotion: 'Ruhusu vihisi vya mwelekeo',
   placePhoneTitle: 'Weka simu ikiwa wima',
-  placePhoneInstructions:
-    'Simamisha simu yako kwenye kiti ukiegemeza mgongoni kwa kimo cha kitovu, kamera ikitazama ukuta wazi. Simama mbali kiasi kwamba mwili wako wote unaonekana, kichwa hadi miguu (takriban m 1.5 hadi 3).',
+  placePhoneInstructions: 'Simamisha simu yako kwenye kiti ukiegemeza mgongoni kwa kimo cha kitovu, kamera ikitazama ukuta wazi. Simama mbali kiasi kwamba mwili wako wote unaonekana, kichwa hadi miguu (takriban m 1.5 hadi 3).',
   levelBubblePrompt: 'Inamisha simu hadi kiputo kikae katikati na alama ya vema iwe ya kijani.',
   levelSuccessChime: 'Sawa! Simu imenyooka.',
   readyStart: 'Niko tayari — Anza',
@@ -149,8 +136,7 @@ export const sw: Record<TranslationKey, string> = {
   stopMeasuringConfirm: 'Acha kupima?',
   sheetHere: 'Karatasi hapa',
   holdStill: 'Tulia usisogee…',
-  sideViewTransition:
-    'Geuka kulia ili bega lako la kulia litazame simu. Mikono ielekee mbele kidogo.',
+  sideViewTransition: 'Geuka kulia ili bega lako la kulia litazame simu. Mikono ielekee mbele kidogo.',
 
   // Live Checks
   checkLevel: 'Unyoofu wa simu',
@@ -199,8 +185,7 @@ export const sw: Record<TranslationKey, string> = {
   stepReadingOutline: 'Inasoma umbo la mwili wako',
   stepUsingSheet: 'Inatumia urefu wako kwa uwiano halisi',
   stepCalculatingGirths: 'Inakokotoa vipimo vya ushonaji',
-  processingTargetNotice:
-    'Inakamilika kwenye kifaa chini ya sekunde 20. Hakuna picha inayohifadhiwa.',
+  processingTargetNotice: 'Inakamilika kwenye kifaa chini ya sekunde 20. Hakuna picha inayohifadhiwa.',
 
   // Review (/review)
   reviewTitle: 'Vipimo Vyako',
@@ -230,16 +215,14 @@ export const sw: Record<TranslationKey, string> = {
   noMeasurementsYet: 'Hakuna vipimo vilivyohifadhiwa bado.',
   measureNow: 'Pima sasa',
   deleteMyData: 'Futa data yangu',
-  deleteMyDataConfirm:
-    'Tutafuta vipimo hivi kwenye simu hii na kuomba mfumo wa fundi wako uvifute pia.',
+  deleteMyDataConfirm: 'Tutafuta vipimo hivi kwenye simu hii na kuomba mfumo wa fundi wako uvifute pia.',
   withdrawConsent: 'Ondoa idhini',
   withdrawnSuccess: 'Idhini imeondolewa na data imepangwa kufutwa.',
 
   // Help & Privacy
   helpTitle: 'Jinsi ya Kupima',
   privacyTitle: 'Faragha na Haki Zako',
-  dpaKenyaNotice:
-    'Inazingatia Sheria ya Ulinzi wa Data ya Kenya, 2019. Una haki ya kupata au kufuta vipimo vyako wakati wowote.',
+  dpaKenyaNotice: 'Inazingatia Sheria ya Ulinzi wa Data ya Kenya, 2019. Una haki ya kupata au kufuta vipimo vyako wakati wowote.',
 
   // Sites (Measurements)
   site_stature: 'Urefu',
@@ -284,8 +267,7 @@ export const sw: Record<TranslationKey, string> = {
   directoryRateLimited: 'Nambari nyingi mno kutoka mtandao huu. Jaribu tena baadaye.',
   directoryMore: 'Onyesha zaidi',
   directoryCodeFor: 'Nambari yako kwa {name}',
-  directoryCodeNote:
-    'Imehifadhiwa kwenye simu hii. Itunze: hivi ndivyo fundi wako anavyopata vipimo vyako.',
+  directoryCodeNote: 'Imehifadhiwa kwenye simu hii. Itunze: hivi ndivyo fundi wako anavyopata vipimo vyako.',
   directoryCopy: 'Nakili nambari',
   directoryCopied: 'Imenakiliwa',
   directoryCopyFailed: 'Imeshindwa kunakili. Andika nambari.',
@@ -299,8 +281,7 @@ export const sw: Record<TranslationKey, string> = {
   specialty_traditional: 'Mavazi ya jadi',
   specialty_casual: 'Mavazi ya kawaida',
   privacyListedTitle: 'Mafundi kwenye orodha',
-  privacyListedBody:
-    'Fundi aliyeorodheshwa huchagua kuchapisha jina la biashara, eneo, utaalamu, maelezo mafupi na, akitaka, nambari ya simu. Kupata nambari kutoka orodha hakuombi chochote kukuhusu.',
+  privacyListedBody: 'Fundi aliyeorodheshwa huchagua kuchapisha jina la biashara, eneo, utaalamu, maelezo mafupi na, akitaka, nambari ya simu. Kupata nambari kutoka orodha hakuombi chochote kukuhusu.',
   // Shell and errors (M3)
   navHome: 'Rudi mwanzo',
   errorForbiddenTitle: 'Huwezi kufungua ukurasa huu',
@@ -331,8 +312,7 @@ export const sw: Record<TranslationKey, string> = {
   retentionMonthsLabel: 'Muda wa kuhifadhi kwa miezi',
 
   // M5 client flow
-  declinedUnsent:
-    'Vipimo {n} kwenye simu hii havijatumwa. Vinabaki hapa hadi vitumwe au kuondolewa kwenye Vipimo vyangu.',
+  declinedUnsent: 'Vipimo {n} kwenye simu hii havijatumwa. Vinabaki hapa hadi vitumwe au kuondolewa kwenye Vipimo vyangu.',
   pfWaiting: 'Inasubiri',
   syncRejectedNotice: 'Nambari ya fundi haikupatikana. Fungua Vipimo vyangu uirekebishe.',
   welcomeEnHint: 'Chagua lugha yako',
@@ -347,8 +327,7 @@ export const sw: Record<TranslationKey, string> = {
   detailsCleared: 'Taarifa zako zimefutwa kwenye simu hii.',
   checkAgain: 'Kagua tena',
   proceedAnyway: 'Endelea hata hivyo',
-  proceedAnywayNote:
-    'Ukaguzi mmoja tu haukufaulu ({check}). Bado unaweza kujaribu, lakini kupima kunaweza kuwa polepole au kusiwe sahihi sana.',
+  proceedAnywayNote: 'Ukaguzi mmoja tu haukufaulu ({check}). Bado unaweza kujaribu, lakini kupima kunaweza kuwa polepole au kusiwe sahihi sana.',
   pfPass: 'Imefaulu',
   pfCaution: 'Tahadhari',
   pfFail: 'Imeshindwa',
@@ -374,11 +353,9 @@ export const sw: Record<TranslationKey, string> = {
   volumeHelper: 'Tumia msaidizi badala yake',
   volumeOk: 'Sauti inafanya kazi.',
   cameraDeniedTitle: 'Kamera imezuiwa. Ili kuiruhusu:',
-  cameraDeniedChrome:
-    'Chrome: gusa alama kando ya anwani, kisha Ruhusa, kisha Kamera, kisha Ruhusu.',
+  cameraDeniedChrome: 'Chrome: gusa alama kando ya anwani, kisha Ruhusa, kisha Kamera, kisha Ruhusu.',
   cameraDeniedSafari: 'Safari: fungua Mipangilio, kisha Safari, kisha Kamera, kisha Ruhusu.',
-  cameraDeniedSamsung:
-    'Samsung Internet: gusa menyu, kisha Mipangilio, kisha Tovuti na upakuaji, kisha Ruhusa za tovuti.',
+  cameraDeniedSamsung: 'Samsung Internet: gusa menyu, kisha Mipangilio, kisha Tovuti na upakuaji, kisha Ruhusa za tovuti.',
   allowMotionRationale: 'Tunatumia kihisi cha kuinama tu kukagua kama simu imenyooka.',
   levelSkippedNotice: 'Kuinama hakukaguliwa: baadhi ya vipimo vinaweza kuwekwa alama ya Kagua.',
   levelSkip: 'Ruka ukaguzi wa kuinama',
@@ -388,16 +365,11 @@ export const sw: Record<TranslationKey, string> = {
   syncPending: 'Inasubiri kutumwa',
   syncConflict: 'Toleo jipya limehifadhiwa',
   syncRejected: 'Nambari haikupatikana',
-  syncNeedsHelp:
-    'Vipimo hivi havikuweza kutumwa baada ya majaribio kadhaa. Muombe fundi wako msaada.',
-  syncSecretRefused:
-    'Seva haikukubali simu hii kwa msimbo huu, kwa hivyo vipimo hivi havijatumwa. Bado viko kwenye simu hii. Muombe fundi wako msaada.',
-  syncNoSecret:
-    'Simu hii haikuweza kuhifadhi ufunguo inaohitaji kwa msimbo huu, kwa hivyo vipimo hivi havijatumwa. Bado viko kwenye simu hii. Muombe fundi wako msaada.',
-  deletionSecretRefused:
-    'Seva haikukubali simu hii kwa msimbo huu, kwa hivyo data yako kwenye mfumo wa fundi wako haijafutwa. Muombe fundi wako msaada.',
-  deletionNoSecret:
-    'Simu hii haina ufunguo wa msimbo huu, kwa hivyo data yako kwenye mfumo wa fundi wako haijafutwa. Muombe fundi wako msaada.',
+  syncNeedsHelp: 'Vipimo hivi havikuweza kutumwa baada ya majaribio kadhaa. Muombe fundi wako msaada.',
+  syncSecretRefused: "Seva haikukubali simu hii kwa msimbo huu, kwa hivyo vipimo hivi havijatumwa. Bado viko kwenye simu hii. Muombe fundi wako msaada.",
+  syncNoSecret: "Simu hii haikuweza kuhifadhi ufunguo inaohitaji kwa msimbo huu, kwa hivyo vipimo hivi havijatumwa. Bado viko kwenye simu hii. Muombe fundi wako msaada.",
+  deletionSecretRefused: "Seva haikukubali simu hii kwa msimbo huu, kwa hivyo data yako kwenye mfumo wa fundi wako haijafutwa. Muombe fundi wako msaada.",
+  deletionNoSecret: "Simu hii haina ufunguo wa msimbo huu, kwa hivyo data yako kwenye mfumo wa fundi wako haijafutwa. Muombe fundi wako msaada.",
   syncOverdue: 'Baadhi ya vipimo vimesubiri zaidi ya wiki moja kutumwa. Unganisha intaneti.',
   storageWarning: 'Fungua Virtual Tailor ukiwa mtandaoni ili vipimo vyako vitumwe.',
   hdrTailorLogin: 'Kuingia kwa fundi',
@@ -416,8 +388,7 @@ export const sw: Record<TranslationKey, string> = {
   hdrMenu: 'Menyu',
   hdrSignOut: 'Toka',
   captureFooter: 'Picha zinabaki kwenye simu hii.',
-  captureUnavailable:
-    'Kupima hakukuweza kuanza. Unganisha intaneti mara moja ili kumaliza maandalizi, kisha jaribu tena.',
+  captureUnavailable: 'Kupima hakukuweza kuanza. Unganisha intaneti mara moja ili kumaliza maandalizi, kisha jaribu tena.',
   downloadFailed: 'Unganisha intaneti mara moja ili kumaliza maandalizi.',
   modelsDownloaded: 'Imepakuliwa',
   checksLabel: 'Ukaguzi wa kupiga picha',
@@ -438,8 +409,7 @@ export const sw: Record<TranslationKey, string> = {
   simulatedVisionBanner: 'Uonaji wa kuigiza: hakuna kinachopimwa (toleo la majaribio tu).',
   saveFailed: 'Imeshindikana kuhifadhi kwenye simu hii. Vipimo vyako bado vipo; jaribu tena.',
   reviewFooter: 'Vipimo vilivyohifadhiwa vinabaki kwenye simu hii hadi upate muunganisho.',
-  savedTitleConflict:
-    'Toleo jipya zaidi la vipimo vyako limehifadhiwa. Fundi wako ana la hivi karibuni.',
+  savedTitleConflict: 'Toleo jipya zaidi la vipimo vyako limehifadhiwa. Fundi wako ana la hivi karibuni.',
   changeCode: 'Badilisha nambari',
   shareText: 'Habari, nimetuma vipimo vyangu vya Virtual Tailor. Nambari yangu ni {code}.',
   sharedPhoneTitle: 'Futa taarifa zangu',
@@ -452,8 +422,7 @@ export const sw: Record<TranslationKey, string> = {
   versionLabel: 'Toleo {n}',
   flagSummary: '{good} nzuri · {check} kagua',
   checksSummaryTitle: 'Ukaguzi wa kupiga picha',
-  checksSummaryLine:
-    'Mbele: {front} kati ya {total} zimefaulu · Upande: {side} kati ya {total} zimefaulu',
+  checksSummaryLine: 'Mbele: {front} kati ya {total} zimefaulu · Upande: {side} kati ya {total} zimefaulu',
   deleteSecondConfirm: 'Una uhakika? Hili haliwezi kutenduliwa.',
   deleteYes: 'Ndiyo, futa',
   deletedNotice: 'Vimefutwa kwenye simu hii. Tumeomba mfumo wa fundi wako uvifute pia.',
@@ -462,16 +431,13 @@ export const sw: Record<TranslationKey, string> = {
   helpBeforeTitle: 'Kabla ya kuanza',
   helpBeforeBody: 'Vaa nguo zinazobana. Tafuta ukuta wazi na mwanga mzuri. Jua urefu wako.',
   helpSetupTitle: 'Andaa simu',
-  helpSetupBody:
-    'Simamisha simu wima juu ya meza kwa kimo cha kiuno, ikitazama ukuta wazi, mbali kiasi kwamba mwili wako wote unaonekana.',
+  helpSetupBody: 'Simamisha simu wima juu ya meza kwa kimo cha kiuno, ikitazama ukuta wazi, mbali kiasi kwamba mwili wako wote unaonekana.',
   helpFrontTitle: 'Mwonekano wa mbele',
-  helpFrontBody:
-    "Elekea simu, miguu ikiwa imeachana kidogo. Acha mikono yote miwili ining'inie mbali na mwili.",
+  helpFrontBody: 'Elekea simu, miguu ikiwa imeachana kidogo. Acha mikono yote miwili ining\'inie mbali na mwili.',
   helpSideTitle: 'Mwonekano wa upande',
-  helpSideBody: "Geuka kulia. Acha mikono ining'inie mbele kidogo.",
+  helpSideBody: 'Geuka kulia. Acha mikono ining\'inie mbele kidogo.',
   helpRedTitle: 'Ukaguzi ukibaki mwekundu',
-  helpRedBody:
-    'Fanya simu inavyosema. Hamia kwenye mwanga mzuri, rudi nyuma, au omba mtu akusaidie.',
+  helpRedBody: 'Fanya simu inavyosema. Hamia kwenye mwanga mzuri, rudi nyuma, au omba mtu akusaidie.',
   privacyConsentHeading: 'Maandishi ya idhini, toleo {version}',
   privacyOnPhone: 'Kwenye simu hii',
   privacySent: 'Hutumwa kwa fundi wako',
@@ -484,14 +450,11 @@ export const sw: Record<TranslationKey, string> = {
   privacyTailor3: 'Aina ya simu na kivinjari, kutafuta hitilafu',
   privacyTailor4: 'Hakuna picha, kamwe',
   privacyRetentionTitle: 'Tunahifadhi kwa muda gani',
-  privacyRetentionBody:
-    'Picha hazihifadhiwi kamwe. Fundi wako anahifadhi vipimo kwa muda maalum, kisha vinafutwa.',
+  privacyRetentionBody: 'Picha hazihifadhiwi kamwe. Fundi wako anahifadhi vipimo kwa muda maalum, kisha vinafutwa.',
   privacyS26Title: 'Haki zako (kifungu cha 26)',
-  privacyS26Body:
-    'Chini ya kifungu cha 26 cha Sheria ya Ulinzi wa Data ya 2019 unaweza kuambiwa jinsi data yako inavyotumika, kuiona, kupinga, na kuirekebisha au kuifuta.',
+  privacyS26Body: 'Chini ya kifungu cha 26 cha Sheria ya Ulinzi wa Data ya 2019 unaweza kuambiwa jinsi data yako inavyotumika, kuiona, kupinga, na kuirekebisha au kuifuta.',
   privacyS32Title: 'Kuondoa idhini (kifungu cha 32)',
-  privacyS32Body:
-    'Chini ya kifungu cha 32 unaweza kuondoa idhini wakati wowote, kupitia Vipimo vyangu.',
+  privacyS32Body: 'Chini ya kifungu cha 32 unaweza kuondoa idhini wakati wowote, kupitia Vipimo vyangu.',
   privacyOdpcTitle: 'Jinsi ya kulalamika',
   privacyOdpcBody: 'Unaweza kulalamika kwa Ofisi ya Kamishna wa Ulinzi wa Data (ODPC), Kenya.',
   privacyContactTitle: 'Mawasiliano',
@@ -530,8 +493,7 @@ export const sw: Record<TranslationKey, string> = {
   reason_mask_gap: 'Pengo kwenye umbo',
   reasonLong_out_of_range: 'thamani hii inaonekana si ya kawaida.',
   reason_out_of_range: 'Thamani isiyo ya kawaida',
-  reasonLong_crotch_not_found:
-    'hatukuweza kupata mwanya kati ya miguu yako. Simama miguu ikiwa imeachana kidogo.',
+  reasonLong_crotch_not_found: 'hatukuweza kupata mwanya kati ya miguu yako. Simama miguu ikiwa imeachana kidogo.',
   reason_crotch_not_found: 'Mwanya wa miguu haukupatikana',
   reasonLong_marker_weak: 'mraba mweusi ulikuwa vigumu kusoma.',
   reason_marker_weak: 'Karatasi vigumu kusoma',

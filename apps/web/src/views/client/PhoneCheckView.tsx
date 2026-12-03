@@ -22,9 +22,7 @@ const ICONS = {
   fail: <XCircle aria-hidden="true" className="w-5 h-5 text-rose-700 shrink-0" />,
 };
 
-export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = ({
-  onNavigate,
-}) => {
+export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = ({ onNavigate }) => {
   const { t } = useI18n();
   const [items, setItems] = useState<PreflightItem[] | null>(null);
   const [verdict, setVerdict] = useState<Verdict>('ready');
@@ -77,15 +75,7 @@ export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = 
             }`}
           >
             {ICONS[verdict === 'ready' ? 'pass' : verdict]}
-            <span>
-              {t(
-                verdict === 'ready'
-                  ? 'checkReady'
-                  : verdict === 'caution'
-                    ? 'checkCaution'
-                    : 'checkFail',
-              )}
-            </span>
+            <span>{t(verdict === 'ready' ? 'checkReady' : verdict === 'caution' ? 'checkCaution' : 'checkFail')}</span>
           </div>
           <ul className="rounded-2xl border border-[var(--vt-line)] bg-white divide-y divide-[var(--vt-line)]">
             {items.map((item) => (
@@ -107,12 +97,7 @@ export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = 
             ))}
           </ul>
           <div className="flex flex-col gap-3">
-            <Button
-              onClick={() => onNavigate('/setup')}
-              disabled={verdict === 'fail'}
-              size="xl"
-              className="w-full"
-            >
+            <Button onClick={() => onNavigate('/setup')} disabled={verdict === 'fail'} size="xl" className="w-full">
               {t('continue')}
             </Button>
             {override && (
@@ -133,9 +118,7 @@ export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = 
                 <Button variant="outline" onClick={() => setShowLink(true)} className="w-full">
                   {t('tryAnotherPhone')}
                 </Button>
-                {showLink && (
-                  <p className="text-sm break-all text-center">{window.location.origin}</p>
-                )}
+                {showLink && <p className="text-sm break-all text-center">{window.location.origin}</p>}
               </>
             )}
             <Button variant="text" onClick={() => void run()} className="w-full">
