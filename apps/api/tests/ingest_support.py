@@ -17,7 +17,7 @@ _TEMPLATE = next(p for p in SEED["profiles"] if p["status"] == "final" and p["ve
 
 def payload(code: str = FREE_CODE, version: int = 1, **changes: Any) -> dict[str, Any]:
     body = copy.deepcopy(_TEMPLATE)
-    for key in ("client_id", "received_at", "server_checks"):
+    for key in ("client_id", "received_at", "server_checks", "source"):
         del body[key]
     now = datetime.now(UTC).isoformat()
     body["profile_id"] = str(uuid.uuid4())

@@ -69,6 +69,7 @@ async def captures_csv(session: AsyncSession, rules_version: str | None) -> tupl
         select(CaptureSession, MeasurementProfile, Participant)
         .join(MeasurementProfile, MeasurementProfile.session_id == CaptureSession.session_id)
         .join(Participant, Participant.participant_id == CaptureSession.participant_id)
+        .where(MeasurementProfile.source == "capture")
         .where(
             MeasurementProfile.status != "deleted",
             _kept(),

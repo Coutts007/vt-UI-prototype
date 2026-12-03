@@ -222,6 +222,7 @@ def build_profile(entry: tuple, rng: random.Random, rules: dict[str, Any]) -> di
         "captured_at": captured,
         "received_at": at(days, 10),
         "status": status,
+        "source": "capture",
         "rules_version": RULES_VERSION,
         "covariates": numbers["covariates"],
         "consent": {

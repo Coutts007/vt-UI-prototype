@@ -1,5 +1,5 @@
 // The capture in progress, held in memory only. Numbers only; nothing here is an image.
-import type { LocalProfile } from '../db/storage';
+import type { CapturedProfile } from '../db/storage';
 import { trackFrame, untrackFrame } from '../vision/ledger';
 import type { PersonMask, View, ViewChecks } from '../vision/types';
 import type { CombinedView } from './burst';
@@ -17,7 +17,7 @@ export class CaptureSession {
   views: Partial<Record<View, ViewCapture>> = {};
   /** Combined person masks, for M7's profiles. In memory only, and released after computing. */
   masks: Partial<Record<View, PersonMask>> = {};
-  profile: LocalProfile | null = null;
+  profile: CapturedProfile | null = null;
   /** What the camera and the models really used, read back at capture (10.1). */
   streamSize: { width: number; height: number } | null = null;
   modelVariant: 'lite' | 'full' = 'lite';

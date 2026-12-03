@@ -39,6 +39,7 @@ async def cohort_sets(
         select(MeasurementProfile, CaptureSession, Participant)
         .join(CaptureSession, CaptureSession.session_id == MeasurementProfile.session_id)
         .join(Participant, Participant.participant_id == CaptureSession.participant_id)
+        .where(MeasurementProfile.source == "capture")
         .where(Participant.cohort == cohort, MeasurementProfile.status == "final", _kept())
         .order_by(
             Participant.participant_code, CaptureSession.set_no, MeasurementProfile.profile_id

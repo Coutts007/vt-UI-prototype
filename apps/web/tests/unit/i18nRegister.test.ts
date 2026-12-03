@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sw } from '../../src/i18n/sw';
 import { adminSw } from '../../src/views/admin/adminText';
+import { manualSw } from '../../src/views/client/manualText';
 import { panelSw } from '../../src/views/tailor/directoryPanelText';
 import { tailorSw } from '../../src/views/tailor/tailorText';
 
@@ -36,6 +37,7 @@ describe.skipIf(!existsSync(REGISTER))('the Kiswahili review register', () => {
     ['apps/web/src/views/tailor/tailorText.ts', tailorSw],
     ['apps/web/src/views/admin/adminText.ts', adminSw],
     ['apps/web/src/views/tailor/directoryPanelText.ts', panelSw],
+    ['apps/web/src/views/client/manualText.ts', manualSw],
   ])('covers %s', (file, dictionary) => {
     expect(Object.keys(dictionary).length).toBeGreaterThan(0);
     if (text.includes(`\`${file}\``)) return;

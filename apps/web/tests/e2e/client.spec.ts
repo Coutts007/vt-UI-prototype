@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { freshCode } from './real-api';
 import { en } from '../../src/i18n/en';
 import { sw } from '../../src/i18n/sw';
+import { manualEn } from '../../src/views/client/manualText';
 
 test.use({ actionTimeout: 15_000 });
 
@@ -152,6 +153,49 @@ test('a phone with little memory can proceed anyway past the phone check (owner 
   await expect(page.getByText(en.checkMemory, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: en.proceedAnyway }).click();
   await expect(page).toHaveURL(/\/setup/);
+});
+
+const seriousAxe = async (page: Page) =>
+  (await new AxeBuilder({ page }).analyze()).violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => v.id);
+
+test('a client who has their measurements types them in instead of the camera (D58)', async ({
+  page,
+}) => {
+  await fake(page);
+  await toConsent(page, en);
+  const manual = page.getByRole('button', { name: en.enterMyMeasurements });
+  await expect(manual).toBeDisabled();
+  for (const box of [en.consentBox1, en.consentBox2, en.consentBox3]) {
+    await page.getByText(box, { exact: true }).click();
+  }
+  await manual.click();
+  await expect(page).toHaveURL(/\/manual/);
+  await expect(page.getByRole('heading', { name: manualEn.manualTitle })).toBeVisible();
+  // Height comes from the details; a site out of range is caught, a blank one is allowed.
+  await expect(page.getByLabel(`${en.site_stature} (cm)`)).not.toHaveValue('');
+  expect(await seriousAxe(page)).toEqual([]);
+  await page.getByLabel(`${en.site_chest} (cm)`).fill('5');
+  await page.getByRole('button', { name: manualEn.manualSave }).click();
+  await expect(page.getByText(manualEn.manualRange)).toBeVisible();
+  await page.getByLabel(`${en.site_chest} (cm)`).fill('92');
+  await page.getByLabel(`${en.site_waist} (cm)`).fill('78');
+  await page.getByRole('radio', { name: manualEn.manualIn }).click();
+  await expect(page.getByLabel(`${en.site_chest} (in)`)).toHaveValue('36.2');
+  await page.getByRole('radio', { name: manualEn.manualCm }).click();
+  await page.getByRole('button', { name: manualEn.manualSave }).click();
+  await expect(page).toHaveURL(/\/saved/);
+  await page.goto('/me');
+  await page
+    .getByRole('button', { name: new RegExp(FREE_CODE) })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/me\//);
+  await expect(page.getByText(en.enteredByHandNote)).toBeVisible();
+  await expect(page.getByText(en.reasonLong_not_entered, { exact: false }).first()).toBeVisible();
+  await expect(page.getByTestId('height-line')).toHaveCount(0);
+  expect(await seriousAxe(page)).toEqual([]);
 });
 
 test('refusing consent stops the flow and saves nothing', async ({ page }) => {

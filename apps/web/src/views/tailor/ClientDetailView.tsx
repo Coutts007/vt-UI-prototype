@@ -5,6 +5,7 @@ import { apiClient } from '../../api/instance';
 import { Button } from '../../components/ui/Button';
 import { Banner, Dialog } from '../../components/ui/feedback';
 import { ClaimPanel } from './ClaimPanel';
+import { ManualEntryForm } from './ManualEntryForm';
 import {
   BackLink,
   Card,
@@ -52,6 +53,7 @@ export const ClientDetailView: React.FC<{ clientId: string; onNavigate: (path: s
   const [typedCode, setTypedCode] = useState('');
   const [error, setError] = useState<TailorKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const [entering, setEntering] = useState(false);
 
   if (!data) return <Loading failed={failed} onRetry={reload} />;
   const { client, profiles, orders } = data;
@@ -167,6 +169,18 @@ export const ClientDetailView: React.FC<{ clientId: string; onNavigate: (path: s
 
       <Card title={tx('profilesTitle')}>
         {conflict && <p className="text-sm font-semibold text-sky-800">{tx('conflictBadge')}</p>}
+        {entering ? (
+          <ManualEntryForm
+            clientId={clientId}
+            unit={unit}
+            onCancel={() => setEntering(false)}
+            onSaved={(profileId) => onNavigate(`/t/clients/${clientId}/profiles/${profileId}`)}
+          />
+        ) : (
+          <Button variant="outline" size="sm" className="mb-3" onClick={() => setEntering(true)}>
+            {tx('enterMeasurements')}
+          </Button>
+        )}
         {profiles.length === 0 ? (
           <p className={hintClass}>{tx('profilesEmpty')}</p>
         ) : (
@@ -177,10 +191,12 @@ export const ClientDetailView: React.FC<{ clientId: string; onNavigate: (path: s
                   <span>
                     <span className="font-bold">v{row.version}</span> · {tx(STATUS_KEY[row.status])}
                     <span className={`block ${hintClass}`}>
-                      {tx('profileLine', {
-                        date: date(row.captured_at),
-                        mode: tx(row.capture_mode === 'self' ? 'modeSelf' : 'modeAssisted'),
-                      })}
+                      {row.source === 'capture'
+                        ? tx('profileLine', {
+                            date: date(row.captured_at),
+                            mode: tx(row.capture_mode === 'self' ? 'modeSelf' : 'modeAssisted'),
+                          })
+                        : `${tx(row.source === 'tailor_entry' ? 'sourceTailorEntry' : 'sourceClientEntry')} ${date(row.captured_at)}`}
                       {' · '}
                       {tx('flagsSummary', { check: row.flag_counts.check, fail: row.flag_counts.fail })}
                     </span>

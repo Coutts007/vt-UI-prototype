@@ -137,7 +137,7 @@ async def _sheet_data(
         rows=tuple(rows),
         server_checks=tuple(dict.fromkeys(check_lines)),
         app_version=capture.app_version if capture else "",
-        rules_version=profile.rules_version,
+        rules_version=profile.rules_version or "-",
         model_variant=capture.model_variant if capture else "",
         front_checks=dict(capture.front_checks) if capture else {},
         side_checks=dict(capture.side_checks) if capture else {},

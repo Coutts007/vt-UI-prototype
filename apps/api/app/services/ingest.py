@@ -247,8 +247,11 @@ def _this_round(client: Client) -> tuple[ColumnElement[bool], ...]:
 
 
 async def _rows_this_round(session: AsyncSession, client: Client) -> int:
+    """Rows a phone sent this round. The tailor's own entries (D58) wait for no one."""
     found = await session.scalar(
-        select(func.count()).select_from(MeasurementProfile).where(*_this_round(client))
+        select(func.count())
+        .select_from(MeasurementProfile)
+        .where(*_this_round(client), MeasurementProfile.source != "tailor_entry")
     )
     return found or 0
 

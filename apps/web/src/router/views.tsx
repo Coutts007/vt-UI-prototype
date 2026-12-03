@@ -21,6 +21,7 @@ const client = {
   Help: view(() => import('../views/client/HelpView'), 'HelpView'),
   Privacy: view(() => import('../views/client/PrivacyView'), 'PrivacyView'),
   Declined: view(() => import('../views/client/DeclinedView'), 'DeclinedView'),
+  Manual: view(() => import('../views/client/ManualEntryView'), 'ManualEntryView'),
 };
 const auth = {
   Login: view(() => import('../views/auth/LoginView'), 'LoginView'),
@@ -94,6 +95,7 @@ export const VIEWS: Record<string, Render> = {
   '/help': (c) => <client.Help onNavigate={c.navigate} />,
   '/privacy': (c) => <client.Privacy onNavigate={c.navigate} />,
   '/declined': (c) => <client.Declined onNavigate={c.navigate} />,
+  '/manual': (c) => <client.Manual onNavigate={c.navigate} />,
 
   '/login': (c) => <auth.Login onLoginSuccess={c.onLogin} onNavigate={c.navigate} />,
   '/register': (c) => <auth.Register onNavigate={c.navigate} />,

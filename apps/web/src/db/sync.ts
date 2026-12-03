@@ -34,7 +34,10 @@ function toPayload(profile: LocalProfile) {
     no_secret: _none,
     ...payload
   } = profile;
-  return payload;
+  if (!payload.entered) return payload;
+  // D58: the server sets the method and the flags, so only the numbers go.
+  const { entered: _entered, status: _final, measurements, ...rest } = payload;
+  return { ...rest, values: measurements.map((row) => ({ site_code: row.site_code, value_mm: row.value_mm })) };
 }
 
 type Outcome = 'done' | 'retry' | 'stop' | 'refused';
@@ -52,7 +55,7 @@ async function sendCreate(op: PendingSyncOp, api: SyncDeps['api']): Promise<Outc
     return 'refused';
   }
   try {
-    await api.post('/profiles', {
+    await api.post(profile.entered ? '/profiles/manual' : '/profiles', {
       body: toPayload(profile),
       headers: {
         'Idempotency-Key': profile.profile_id,

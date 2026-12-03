@@ -496,6 +496,10 @@ export const en = {
   reasonLong_marker_weak: 'the black square was hard to read.',
   reason_marker_weak: 'Sheet hard to read',
   reason_scale_from_height: 'Scaled from your entered height',
+  enterMyMeasurements: 'I already have my measurements',
+  enteredByHandNote: 'You typed these in. Your tailor will check them at the fitting.',
+  reason_self_reported: 'Typed in by hand',
+  reason_not_entered: 'Not entered',
   reasonLong_waist_level_mismatch: 'the waist level differed between the two views.',
   reason_waist_level_mismatch: 'Waist level differs',
   reasonLong_chest_level_mismatch: 'the chest level differed between the two views.',
@@ -503,6 +507,8 @@ export const en = {
   reasonLong_view_failed: 'one of the views could not be used.',
   reason_view_failed: 'View not usable',
   reasonLong_free_arm_unknown: 'we could not tell which arm was free.',
+  reasonLong_self_reported: 'you typed this in.',
+  reasonLong_not_entered: 'you left this blank, so your tailor will measure it.',
   reason_free_arm_unknown: 'Free arm unknown',
 };
 

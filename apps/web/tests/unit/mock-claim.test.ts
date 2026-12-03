@@ -13,7 +13,13 @@ const clientOf = (code: string) => seed.clients.find((c) => c.client_code === co
 const template = seed.profiles.find((p) => p.client_id === clientOf(HAS_DATA).client_id)!;
 let id = 0;
 const body = (code = EMPTY, version = 1): Record<string, any> => {
-  const { client_id: _c, received_at: _r, server_checks: _s, ...rest } = template as any;
+  const {
+    client_id: _c,
+    received_at: _r,
+    server_checks: _s,
+    source: _source,
+    ...rest
+  } = template as any;
   id += 1;
   const copy = JSON.parse(JSON.stringify(rest));
   return {

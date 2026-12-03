@@ -6,7 +6,7 @@ import { currentHost, stopRunner } from '../../capture/runnerHost';
 import { captureSession } from '../../capture/session';
 import { unmeasuredView } from '../../capture/unmeasured';
 import { Button } from '../../components/ui/Button';
-import type { LocalProfile } from '../../db/storage';
+import type { CapturedProfile } from '../../db/storage';
 import { vtStorage } from '../../db/storage';
 import { useI18n } from '../../i18n';
 
@@ -42,7 +42,7 @@ export const ProcessingView: React.FC<{ onNavigate: (path: string) => void }> = 
         await new Promise((resolve) => setTimeout(resolve, STEP_MS * speed));
         setStep(i);
       }
-      let profile: LocalProfile;
+      let profile: CapturedProfile;
       let disagreeing: 'front' | 'side' | null;
       try {
         const { buildProfile, disagreeingView, readProfiles } = await import('../../capture/compute');

@@ -3,7 +3,7 @@
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, and_, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import CaptureSession, DeletedProfile, MeasurementProfile, Order
@@ -19,8 +19,13 @@ class Erased:
 def study_set() -> ColumnElement[bool]:
     """A profile captured as a study set. D44's default keeps these, unused, until the owner
     decides what withdrawal does to study records: no deletion path removes them."""
-    return MeasurementProfile.session_id.in_(
-        select(CaptureSession.session_id).where(CaptureSession.participant_id.isnot(None))
+    # The IS NOT NULL keeps this false, not NULL, for an entered profile (D58), so that
+    # "~study_set()" still reaches it.
+    return and_(
+        MeasurementProfile.session_id.isnot(None),
+        MeasurementProfile.session_id.in_(
+            select(CaptureSession.session_id).where(CaptureSession.participant_id.isnot(None))
+        ),
     )
 
 

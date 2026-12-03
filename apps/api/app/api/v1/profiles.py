@@ -11,12 +11,14 @@ from app.schemas import (
     ClientDataExport,
     DeletionRequestInput,
     DeletionRequestReceipt,
+    ManualProfilePayload,
     MeasurementProfilePayload,
     ProfileAccepted,
 )
 from app.security.deps import Session
 from app.services.data_requests import request_access, request_deletion
 from app.services.ingest import HOUR, ingest, invalid
+from app.services.manual_entry import ingest_manual
 from app.services.ratelimit import limit_by_network
 
 router = APIRouter(tags=["profiles"])
@@ -47,6 +49,29 @@ async def sync_profile(
     if idempotency_key != body.profile_id:
         raise invalid("Idempotency-Key", "idempotency_key_mismatch")
     return await ingest(
+        request, session, await request.json(), body, x_client_secret, x_app_version
+    )
+
+
+@router.post(
+    "/profiles/manual",
+    operation_id="syncManualProfile",
+    status_code=201,
+    response_model=ProfileAccepted,
+    responses=REFUSED,
+    dependencies=[Depends(limit_by_network("profile-network", 30, HOUR))],
+)
+async def sync_manual_profile(
+    body: ManualProfilePayload,
+    request: Request,
+    session: Session,
+    idempotency_key: Annotated[uuid.UUID, Header()],
+    x_client_secret: ClientSecret = None,
+    x_app_version: Annotated[str | None, Header(alias="X-App-Version", max_length=20)] = None,
+) -> JSONResponse:
+    if idempotency_key != body.profile_id:
+        raise invalid("Idempotency-Key", "idempotency_key_mismatch")
+    return await ingest_manual(
         request, session, await request.json(), body, x_client_secret, x_app_version
     )
 

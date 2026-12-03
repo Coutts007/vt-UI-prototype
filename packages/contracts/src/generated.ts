@@ -166,6 +166,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profiles/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync measurements a client keyed in by hand (D58)
+         * @description Stored as source client_entry. Every entered site is flagged check with self_reported, and a blank site is null and fail with not_entered. No re-derivation, and never study data: a code enrolled in the study is refused with study_not_allowed.
+         */
+        post: operations["syncManualProfile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/deletion-requests": {
         parameters: {
             query?: never;
@@ -418,6 +438,28 @@ export interface paths {
         get: operations["listClientProfiles"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/profiles/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Store measurements the tailor took by hand, as the client's newest profile (D58)
+         * @description Stored as source tailor_entry with the next version. Entered sites are pass, a blank site is null and fail with not_entered. The tailor confirms the client agreed, which is kept as a consent with source tailor. Refused for a client enrolled in the study, or one who withdrew.
+         */
+        post: operations["enterClientProfile"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1111,7 +1153,12 @@ export interface components {
         /** @enum {string} */
         Flag: "pass" | "check" | "fail";
         /** @enum {string} */
-        FlagReason: "scale_disagree" | "level_unchecked" | "loose_clothing" | "landmark_low" | "mask_gap" | "out_of_range" | "crotch_not_found" | "marker_weak" | "waist_level_mismatch" | "chest_level_mismatch" | "view_failed" | "free_arm_unknown" | "scale_from_height";
+        FlagReason: "scale_disagree" | "level_unchecked" | "loose_clothing" | "landmark_low" | "mask_gap" | "out_of_range" | "crotch_not_found" | "marker_weak" | "waist_level_mismatch" | "chest_level_mismatch" | "view_failed" | "free_arm_unknown" | "scale_from_height" | "self_reported" | "not_entered";
+        /**
+         * @description How the numbers were made (D58). Only capture is study or calibration data.
+         * @enum {string}
+         */
+        ProfileSource: "capture" | "client_entry" | "tailor_entry";
         /** @enum {string} */
         CheckState: "pass" | "fail" | "skipped";
         ClientCode: string;
@@ -1253,7 +1300,7 @@ export interface components {
             site_code: components["schemas"]["SiteCode"];
             value_mm: number | null;
             /** @enum {string} */
-            method: "auto" | "override";
+            method: "auto" | "override" | "manual";
             confidence_flag: components["schemas"]["Flag"];
             flag_reasons: components["schemas"]["FlagReason"][];
             correction_factor?: number;
@@ -1297,6 +1344,39 @@ export interface components {
             silhouette_side: components["schemas"]["SilhouetteSide"];
             measurements: components["schemas"]["Measurement"][];
         };
+        ManualValue: {
+            site_code: components["schemas"]["SiteCode"];
+            /** @description Null when left blank. Stature is required, from 1200 to 2200 mm. */
+            value_mm: number | null;
+        };
+        ManualValues: components["schemas"]["ManualValue"][];
+        ManualProfilePayload: {
+            /** Format: uuid */
+            profile_id: string;
+            client_code: components["schemas"]["ClientCode"];
+            version: number;
+            /**
+             * Format: date-time
+             * @description When the values were entered
+             */
+            captured_at: string;
+            covariates: components["schemas"]["Covariates"];
+            consent: components["schemas"]["ConsentRecord"];
+            values: components["schemas"]["ManualValues"];
+        };
+        TailorManualEntry: {
+            /**
+             * Format: uuid
+             * @description Made by the tailor's browser
+             */
+            profile_id: string;
+            values: components["schemas"]["ManualValues"];
+            /**
+             * @description The tailor confirms the client agreed to these measurements being stored.
+             * @constant
+             */
+            consent_confirmed: true;
+        };
         ServerCheck: {
             /** @enum {string} */
             kind: "unusual_proportion" | "outlier_profile" | "change_since_last" | "client_server_mismatch" | "rules_version_unknown" | "stale_rules" | "height_mismatch" | "rederive_failed";
@@ -1326,12 +1406,14 @@ export interface components {
             /** Format: date-time */
             received_at: string;
             status: components["schemas"]["ProfileStatus"];
-            rules_version: components["schemas"]["RulesVersion"];
+            source: components["schemas"]["ProfileSource"];
+            /** @description Null for an entered profile, which no rules made. */
+            rules_version: components["schemas"]["RulesVersion"] | null;
             covariates: components["schemas"]["Covariates"];
             consent: components["schemas"]["ConsentRecord"];
-            session: components["schemas"]["CaptureSession"];
-            landmarks_front: components["schemas"]["LandmarkSet"];
-            landmarks_side: components["schemas"]["LandmarkSet"];
+            session: components["schemas"]["CaptureSession"] | null;
+            landmarks_front: components["schemas"]["LandmarkSet"] | null;
+            landmarks_side: components["schemas"]["LandmarkSet"] | null;
             marker_front: components["schemas"]["MarkerObs"] | null;
             marker_side: components["schemas"]["MarkerObs"] | null;
             silhouette_front: components["schemas"]["SilhouetteFront"] | null;
@@ -1351,8 +1433,12 @@ export interface components {
             /** Format: date-time */
             captured_at: string;
             status: components["schemas"]["ProfileStatus"];
-            /** @enum {string} */
-            capture_mode: "self" | "assisted";
+            source: components["schemas"]["ProfileSource"];
+            /**
+             * @description Null for an entered profile
+             * @enum {string|null}
+             */
+            capture_mode: "self" | "assisted" | null;
             claim_round: number;
             flag_counts: components["schemas"]["FlagCounts"];
             server_check_count: number;
@@ -2230,6 +2316,45 @@ export interface operations {
             429: components["responses"]["RateLimited"];
         };
     };
+    syncManualProfile: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The profile_id */
+                "Idempotency-Key": string;
+                /** @description The phone's secret for this client code, 64 lowercase hex characters (256 random bits). The first accepted upload claims an unclaimed code that holds no profiles. An unclaimed code that holds profiles is claimed only by an exact replay of a stored body. After that, this is the proof of possession. It is optional in the schema only because a missing one must get the same refusal as a wrong one. */
+                "X-Client-Secret"?: components["parameters"]["ClientSecret"];
+                /** @description The app sending now */
+                "X-App-Version"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualProfilePayload"];
+            };
+        };
+        responses: {
+            /** @description Stored, or an identical replay of an earlier request */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileAccepted"];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["ProfileConflict"];
+            410: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
     requestDeletion: {
         parameters: {
             query?: never;
@@ -2711,6 +2836,36 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    enterClientProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: components["parameters"]["ClientId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TailorManualEntry"];
+            };
+        };
+        responses: {
+            /** @description Stored, or an identical replay of an earlier request */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileAccepted"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     getClientClaim: {

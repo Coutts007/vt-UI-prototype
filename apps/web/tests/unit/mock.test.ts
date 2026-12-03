@@ -49,6 +49,7 @@ const {
   client_id: _c,
   received_at: _r,
   server_checks: _s,
+  source: _source,
   ...payload
 } = {
   ...profileOf(wanjiruClient.client_id),
@@ -80,6 +81,22 @@ const CASES: Record<string, Case> = {
   syncProfile: {
     body: payload,
     headers: { 'Idempotency-Key': payload.profile_id, 'X-Client-Secret': MOCK_SECRET },
+  },
+  syncManualProfile: {
+    body: {
+      profile_id: '00000000-0000-5000-8000-000000000003',
+      client_code: emptyClient.client_code,
+      version: 10,
+      captured_at: new Date().toISOString(),
+      covariates: payload.covariates,
+      consent: { ...payload.consent, given_at: new Date().toISOString() },
+      values: Object.entries(values).map(([site_code, value_mm]) => ({ site_code, value_mm })),
+    },
+    headers: {
+      'Idempotency-Key': '00000000-0000-5000-8000-000000000003',
+      'X-Client-Secret': MOCK_SECRET,
+      'X-App-Version': '9.9.9',
+    },
   },
   requestDeletion: {
     body: {
@@ -130,6 +147,15 @@ const CASES: Record<string, Case> = {
     body: { close_request_ids: [] },
   },
   listClientProfiles: { role: 'tailor', path: { client_id: wanjiruClient.client_id } },
+  enterClientProfile: {
+    role: 'tailor',
+    path: { client_id: wanjiruClient.client_id },
+    body: {
+      profile_id: '00000000-0000-5000-8000-000000000004',
+      values: Object.entries(values).map(([site_code, value_mm]) => ({ site_code, value_mm })),
+      consent_confirmed: true,
+    },
+  },
   getProfile: {
     role: 'tailor',
     path: { profile_id: profileOf(wanjiruClient.client_id).profile_id },
@@ -294,6 +320,11 @@ describe('every endpoint answers as the contract says', () => {
           tokens.tailor,
         );
         c.path = { sheet_file: `${(await made.clone().json()).sheet_id}.png` };
+      }
+      if (op.operationId === 'syncManualProfile') {
+        // A study participant cannot enter by hand (D58), so this uses a new client.
+        const made = await call('/clients', 'post', CASES.createClient, tokens.tailor);
+        (c.body as Record<string, unknown>).client_code = (await made.clone().json()).client_code;
       }
       if (op.operationId === 'logShare') {
         const made = await call(

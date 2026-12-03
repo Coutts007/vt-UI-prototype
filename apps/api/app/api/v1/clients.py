@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import JSONResponse
 from sqlalchemy import exists, func, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,7 +35,9 @@ from app.schemas import (
     ClientSummary,
     ConflictResolution,
     FlagCounts,
+    ProfileAccepted,
     ProfileSummary,
+    TailorManualEntry,
 )
 from app.schemas import (
     Conflict as ConflictView,
@@ -46,6 +49,7 @@ from app.security.deps import CurrentPrincipal, Session, owned_client, require_r
 from app.security.ip_hash import ip_hash
 from app.services import audit
 from app.services.claims import apply_review, claim_view, free_claim
+from app.services.manual_entry import enter_by_tailor
 from app.services.profiles import measurement_json, profile_json
 
 from .directory import CODE_ATTEMPTS, Page, PageSize, new_code
@@ -367,7 +371,8 @@ async def list_client_profiles(
     rows = (
         await session.execute(
             select(MeasurementProfile, CaptureSession.capture_mode)
-            .join(CaptureSession, CaptureSession.session_id == MeasurementProfile.session_id)
+            # An entered profile (D58) has no capture session, and is still the client's.
+            .outerjoin(CaptureSession, CaptureSession.session_id == MeasurementProfile.session_id)
             .where(MeasurementProfile.client_id == client.client_id)
             .order_by(MeasurementProfile.captured_at.desc())
         )
@@ -388,6 +393,7 @@ async def list_client_profiles(
             version=row.MeasurementProfile.version,
             captured_at=row.MeasurementProfile.captured_at,
             status=row.MeasurementProfile.status,
+            source=row.MeasurementProfile.source,
             capture_mode=row.capture_mode,
             claim_round=row.MeasurementProfile.claim_round,
             flag_counts=flags[row.MeasurementProfile.profile_id],
@@ -395,6 +401,27 @@ async def list_client_profiles(
         )
         for row in rows
     ]
+
+
+@router.post(
+    "/clients/{client_id}/profiles/manual",
+    operation_id="enterClientProfile",
+    status_code=201,
+    response_model=ProfileAccepted,
+    tags=["clients"],
+    dependencies=[TAILOR],
+)
+async def enter_client_profile(
+    client_id: uuid.UUID,
+    body: TailorManualEntry,
+    principal: CurrentPrincipal,
+    request: Request,
+    session: Session,
+) -> JSONResponse:
+    client = await owned_client(session, principal.user, client_id)
+    return await enter_by_tailor(
+        request, session, principal.user, client, await request.json(), body
+    )
 
 
 @router.get(

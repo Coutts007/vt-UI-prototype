@@ -108,6 +108,9 @@ export const MyMeasurementsView: React.FC<{ onNavigate: (path: string) => void; 
               </div>
               {active.sync_status === 'rejected' && <ChangeCodeForm profileId={active.profile_id} onChanged={load} />}
               <MeasurementSummary profile={active} />
+              {active.entered ? (
+                <p className="text-sm text-[var(--vt-ink-muted)]">{t('enteredByHandNote')}</p>
+              ) : (
               <section className="p-4 rounded-xl bg-white border border-[var(--vt-line)] text-sm" data-testid="checks-summary">
                 <h2 className="font-bold mb-1">{t('checksSummaryTitle')}</h2>
                 <p>
@@ -118,6 +121,7 @@ export const MyMeasurementsView: React.FC<{ onNavigate: (path: string) => void; 
                   })}
                 </p>
               </section>
+              )}
               <section className="p-4 rounded-2xl border border-[var(--vt-line)] bg-white flex flex-col gap-3">
                 <p className="text-sm">{t('deleteMyDataConfirm')}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

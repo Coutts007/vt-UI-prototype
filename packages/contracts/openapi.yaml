@@ -165,6 +165,45 @@ paths:
         '415': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/RateLimited' }
+  /profiles/manual:
+    post:
+      operationId: syncManualProfile
+      tags: [profiles]
+      summary: Sync measurements a client keyed in by hand (D58)
+      description: >-
+        Stored as source client_entry. Every entered site is flagged check with self_reported, and a
+        blank site is null and fail with not_entered. No re-derivation, and never study data: a
+        code enrolled in the study is refused with study_not_allowed.
+      x-audit: profile_ingest or client_code_claim
+      x-rate-limit: 30 per hour per IP, 10 per hour per client code
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: The profile_id
+          schema: { type: string, format: uuid, maxLength: 36 }
+        - { $ref: '#/components/parameters/ClientSecret' }
+        - name: X-App-Version
+          in: header
+          required: false
+          description: The app sending now
+          schema: { type: string, maxLength: 20 }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: '#/components/schemas/ManualProfilePayload' } }
+      responses:
+        '201':
+          description: Stored, or an identical replay of an earlier request
+          content: { application/json: { schema: { $ref: '#/components/schemas/ProfileAccepted' } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/ProfileConflict' }
+        '410': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/RateLimited' }
   /deletion-requests:
     post:
       operationId: requestDeletion
@@ -494,6 +533,32 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /clients/{client_id}/profiles/manual:
+    parameters:
+      - { $ref: '#/components/parameters/ClientId' }
+    post:
+      operationId: enterClientProfile
+      tags: [clients]
+      summary: Store measurements the tailor took by hand, as the client's newest profile (D58)
+      description: >-
+        Stored as source tailor_entry with the next version. Entered sites are pass, a blank site is
+        null and fail with not_entered. The tailor confirms the client agreed, which is kept as a
+        consent with source tailor. Refused for a client enrolled in the study, or one who withdrew.
+      x-audit: profile_ingest
+      x-roles: [tailor]
+      x-ownership: own clients only
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TailorManualEntry' } } }
+      responses:
+        '201':
+          description: Stored, or an identical replay of an earlier request
+          content: { application/json: { schema: { $ref: '#/components/schemas/ProfileAccepted' } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /clients/{client_id}/claim:
     parameters:
       - { $ref: '#/components/parameters/ClientId' }
@@ -1372,6 +1437,12 @@ components:
         - view_failed
         - free_arm_unknown
         - scale_from_height
+        - self_reported
+        - not_entered
+    ProfileSource:
+      description: How the numbers were made (D58). Only capture is study or calibration data.
+      type: string
+      enum: [capture, client_entry, tailor_entry]
     CheckState: { type: string, enum: [pass, fail, skipped] }
     ClientCode: { type: string, pattern: '^[A-Z]{2}[0-9]{4}$' }
     ParticipantCode: { type: string, pattern: '^P[0-9]{3}$' }
@@ -1606,7 +1677,7 @@ components:
       properties:
         site_code: { $ref: '#/components/schemas/SiteCode' }
         value_mm: { type: [integer, 'null'], minimum: 100, maximum: 3000 }
-        method: { type: string, enum: [auto, override] }
+        method: { type: string, enum: [auto, override, manual] }
         confidence_flag: { $ref: '#/components/schemas/Flag' }
         flag_reasons: { type: array, maxItems: 12, uniqueItems: true, items: { $ref: '#/components/schemas/FlagReason' } }
         correction_factor: { type: number, exclusiveMinimum: 0, maximum: 10 }
@@ -1683,6 +1754,45 @@ components:
           minItems: 9
           maxItems: 9
           items: { $ref: '#/components/schemas/Measurement' }
+    ManualValue:
+      type: object
+      additionalProperties: false
+      required: [site_code, value_mm]
+      properties:
+        site_code: { $ref: '#/components/schemas/SiteCode' }
+        value_mm:
+          description: Null when left blank. Stature is required, from 1200 to 2200 mm.
+          type: [integer, 'null']
+          minimum: 100
+          maximum: 3000
+    ManualValues:
+      type: array
+      minItems: 9
+      maxItems: 9
+      items: { $ref: '#/components/schemas/ManualValue' }
+    ManualProfilePayload:
+      type: object
+      additionalProperties: false
+      required: [profile_id, client_code, version, captured_at, covariates, consent, values]
+      properties:
+        profile_id: { type: string, format: uuid, maxLength: 36 }
+        client_code: { $ref: '#/components/schemas/ClientCode' }
+        version: { type: integer, minimum: 1, maximum: 100000 }
+        captured_at: { description: When the values were entered, type: string, format: date-time, maxLength: 32 }
+        covariates: { $ref: '#/components/schemas/Covariates' }
+        consent: { $ref: '#/components/schemas/ConsentRecord' }
+        values: { $ref: '#/components/schemas/ManualValues' }
+    TailorManualEntry:
+      type: object
+      additionalProperties: false
+      required: [profile_id, values, consent_confirmed]
+      properties:
+        profile_id: { description: Made by the tailor's browser, so a retry stores nothing twice, type: string, format: uuid, maxLength: 36 }
+        values: { $ref: '#/components/schemas/ManualValues' }
+        consent_confirmed:
+          description: The tailor confirms the client agreed to these measurements being stored.
+          type: boolean
+          const: true
     ServerCheck:
       type: object
       additionalProperties: false
@@ -1728,6 +1838,7 @@ components:
         - captured_at
         - received_at
         - status
+        - source
         - rules_version
         - covariates
         - consent
@@ -1748,12 +1859,26 @@ components:
         captured_at: { type: string, format: date-time, maxLength: 32 }
         received_at: { type: string, format: date-time, maxLength: 32 }
         status: { $ref: '#/components/schemas/ProfileStatus' }
-        rules_version: { $ref: '#/components/schemas/RulesVersion' }
+        source: { $ref: '#/components/schemas/ProfileSource' }
+        rules_version:
+          description: Null for an entered profile, which no rules made.
+          oneOf:
+            - { $ref: '#/components/schemas/RulesVersion' }
+            - { type: 'null' }
         covariates: { $ref: '#/components/schemas/Covariates' }
         consent: { $ref: '#/components/schemas/ConsentRecord' }
-        session: { $ref: '#/components/schemas/CaptureSession' }
-        landmarks_front: { $ref: '#/components/schemas/LandmarkSet' }
-        landmarks_side: { $ref: '#/components/schemas/LandmarkSet' }
+        session:
+          oneOf:
+            - { $ref: '#/components/schemas/CaptureSession' }
+            - { type: 'null' }
+        landmarks_front:
+          oneOf:
+            - { $ref: '#/components/schemas/LandmarkSet' }
+            - { type: 'null' }
+        landmarks_side:
+          oneOf:
+            - { $ref: '#/components/schemas/LandmarkSet' }
+            - { type: 'null' }
         marker_front:
           oneOf:
             - { $ref: '#/components/schemas/MarkerObs' }
@@ -1783,13 +1908,14 @@ components:
     ProfileSummary:
       type: object
       additionalProperties: false
-      required: [profile_id, version, captured_at, status, capture_mode, claim_round, flag_counts, server_check_count]
+      required: [profile_id, version, captured_at, status, source, capture_mode, claim_round, flag_counts, server_check_count]
       properties:
         profile_id: { type: string, format: uuid, maxLength: 36 }
         version: { type: integer, minimum: 1, maximum: 100000 }
         captured_at: { type: string, format: date-time, maxLength: 32 }
         status: { $ref: '#/components/schemas/ProfileStatus' }
-        capture_mode: { type: string, enum: [self, assisted] }
+        source: { $ref: '#/components/schemas/ProfileSource' }
+        capture_mode: { description: Null for an entered profile, type: [string, 'null'], enum: [self, assisted, null] }
         claim_round: { type: integer, minimum: 0 }
         flag_counts: { $ref: '#/components/schemas/FlagCounts' }
         server_check_count: { type: integer, minimum: 0 }
