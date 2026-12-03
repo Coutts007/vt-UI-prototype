@@ -70,6 +70,18 @@ export function runPreflight(facts: PreflightFacts): PreflightItem[] {
   ];
 }
 
+/**
+ * Checks that only make measuring slower or less exact: the client may go on past one of them alone
+ * (owner request 2026-12-03). A missing secure context, camera or SIMD stops capture outright.
+ */
+const OVERRIDABLE: readonly PreflightItem['id'][] = ['browser', 'memory', 'resolution'];
+
+/** The one failed check the client may proceed past, or null when none or more than one failed. */
+export function proceedAnywayItem(items: PreflightItem[]): PreflightItem | null {
+  const failed = items.filter((item) => item.status === 'fail');
+  return failed.length === 1 && OVERRIDABLE.includes(failed[0].id) ? failed[0] : null;
+}
+
 export function overallVerdict(items: PreflightItem[]): Verdict {
   if (items.some((item) => item.status === 'fail')) return 'fail';
   return items.some((item) => item.status === 'caution') ? 'caution' : 'ready';

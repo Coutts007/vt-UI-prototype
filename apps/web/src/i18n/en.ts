@@ -324,6 +324,8 @@ export const en = {
   backHome: 'Back to home',
   detailsCleared: 'Your details have been cleared from this phone.',
   checkAgain: 'Check again',
+  proceedAnyway: 'Proceed anyway',
+  proceedAnywayNote: 'Only one check did not pass ({check}). You can still try, but measuring may be slow or less exact.',
   pfPass: 'Passed',
   pfCaution: 'Caution',
   pfFail: 'Failed',

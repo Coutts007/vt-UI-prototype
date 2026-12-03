@@ -7,6 +7,7 @@ import {
   deviceSummary,
   gatherFacts,
   overallVerdict,
+  proceedAnywayItem,
   runPreflight,
 } from '../../capture/preflight';
 import { Button } from '../../components/ui/Button';
@@ -49,6 +50,8 @@ export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = 
   useEffect(() => {
     void run();
   }, []);
+
+  const override = items && verdict === 'fail' ? proceedAnywayItem(items) : null;
 
   const status = (item: PreflightItem) =>
     t(item.status === 'pass' ? 'pfPass' : item.status === 'caution' ? 'pfCaution' : 'pfFail');
@@ -97,6 +100,16 @@ export const PhoneCheckView: React.FC<{ onNavigate: (path: string) => void }> = 
             <Button onClick={() => onNavigate('/setup')} disabled={verdict === 'fail'} size="xl" className="w-full">
               {t('continue')}
             </Button>
+            {override && (
+              <>
+                <p className="text-sm text-[var(--vt-ink-muted)]">
+                  {t('proceedAnywayNote', { check: t(override.label) })}
+                </p>
+                <Button variant="outline" onClick={() => onNavigate('/setup')} className="w-full">
+                  {t('proceedAnyway')}
+                </Button>
+              </>
+            )}
             {verdict === 'fail' && (
               <>
                 <Button variant="outline" onClick={() => onNavigate('/help')} className="w-full">

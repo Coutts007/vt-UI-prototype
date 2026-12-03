@@ -138,6 +138,22 @@ for (const [name, d] of [
   });
 }
 
+test('a phone with little memory can proceed anyway past the phone check (owner 2026-12-03)', async ({
+  page,
+}) => {
+  await fake(page);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'deviceMemory', { get: () => 2 }),
+  );
+  await toConsent(page, en);
+  await agree(page, en);
+  await expect(page.getByText(en.checkFail)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: en.continue, exact: true })).toBeDisabled();
+  await expect(page.getByText(en.checkMemory, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: en.proceedAnyway }).click();
+  await expect(page).toHaveURL(/\/setup/);
+});
+
 test('refusing consent stops the flow and saves nothing', async ({ page }) => {
   await fake(page);
   await toConsent(page, en);

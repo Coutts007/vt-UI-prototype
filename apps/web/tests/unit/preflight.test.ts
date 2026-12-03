@@ -4,6 +4,7 @@ import {
   PreflightFacts,
   overallVerdict,
   parseBrowser,
+  proceedAnywayItem,
   runPreflight,
   SIMD_PROBE,
 } from '../../src/capture/preflight';
@@ -54,6 +55,29 @@ describe('rules', () => {
   it('any fail wins, then any caution', () => {
     expect(overallVerdict(runPreflight({ ...ok, memoryGb: 3 }))).toBe('caution');
     expect(overallVerdict(runPreflight({ ...ok, memoryGb: 3, secure: false }))).toBe('fail');
+  });
+});
+
+describe('proceed anyway (owner request 2026-12-03)', () => {
+  const override = (changes: Partial<PreflightFacts>) =>
+    proceedAnywayItem(runPreflight({ ...ok, ...changes }))?.id ?? null;
+  it('is offered past one failed memory, browser or resolution check', () => {
+    expect(override({ memoryGb: 2 })).toBe('memory');
+    expect(override({ browser: { name: 'Chrome', version: 80 } })).toBe('browser');
+    expect(override({ streamMax: 720 })).toBe('resolution');
+  });
+  it('is not offered when nothing failed, even with cautions', () => {
+    expect(override({})).toBeNull();
+    expect(override({ memoryGb: 3, motion: 'absent' })).toBeNull();
+  });
+  it('is not offered past a check that stops capture', () => {
+    expect(override({ secure: false })).toBeNull();
+    expect(override({ simd: false })).toBeNull();
+    expect(override({ videoInputs: 0 })).toBeNull();
+  });
+  it('is not offered when two checks failed', () => {
+    expect(override({ memoryGb: 2, streamMax: 720 })).toBeNull();
+    expect(override({ memoryGb: 2, secure: false })).toBeNull();
   });
 });
 

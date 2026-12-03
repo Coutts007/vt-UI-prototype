@@ -326,6 +326,8 @@ export const sw: Record<TranslationKey, string> = {
   backHome: 'Rudi mwanzo',
   detailsCleared: 'Taarifa zako zimefutwa kwenye simu hii.',
   checkAgain: 'Kagua tena',
+  proceedAnyway: 'Endelea hata hivyo',
+  proceedAnywayNote: 'Ukaguzi mmoja tu haukufaulu ({check}). Bado unaweza kujaribu, lakini kupima kunaweza kuwa polepole au kusiwe sahihi sana.',
   pfPass: 'Imefaulu',
   pfCaution: 'Tahadhari',
   pfFail: 'Imeshindwa',

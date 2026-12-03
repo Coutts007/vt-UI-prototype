@@ -2,6 +2,12 @@
 
 The newest entry comes first. Every change or improvement adds a line in the same commit.
 
+## 2026-12-03: "Proceed anyway" on the phone check when one soft check fails
+
+- **Owner request:** when exactly one check fails and it only makes measuring slower or less exact (device memory, browser version, camera resolution), the phone check shows a note naming the check and a "Proceed anyway" button to set-up. Continue stays disabled. A failed secure connection, camera or WebAssembly SIMD still stops the flow, as does more than one failed check; capture cannot run without those. The device facts (`memory_gb`, `stream_max`, browser) are already in the session record, so captures made this way can be told apart in analysis.
+- **Strings:** `proceedAnyway`, `proceedAnywayNote` in English and draft Kiswahili, logged `reviewed:false` in the register.
+- **Tests:** `preflight.test.ts` (offered for memory, browser or resolution alone; not for none, cautions only, a hard check, or two failures); browser test with `navigator.deviceMemory` 2 reaching `/setup`. Web unit tests 787 passed; budget: client whole flow 169.2 KB of 170 KB.
+
 ## 2026-12-03: smoother capture, less repeated guidance (D57)
 
 - **Guidance only for lasting problems:** a correction is spoken once it has lasted 1 s without a break (the screen shows it at once; the 3 s and 6 s pacing stay). "Good" now answers a spoken correction only, so a flickering check is neither read out nor praised. "Hold still" is not spoken while it is the only failing check and inside its 3 s grace (it passes by itself).
