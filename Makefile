@@ -1,6 +1,7 @@
 .PHONY: phone-web lighthouse prod-secrets prod-up prod-admin prod-backup prod-restore-drill prod-down frozen-guard setup dev-web dev-api up down seed lint typecheck test test-web test-api parity contract e2e e2e-real-api walkthrough stack-check fuzz load study-secrets study-up study-admin study-cert study-down licences build
 
-COMPOSE = docker compose -f deploy/docker-compose.yml
+# The local stack: compose.yaml at the root (deploy/docker-compose.yml plus the local override).
+COMPOSE = docker compose
 
 setup:
 	corepack enable
@@ -18,17 +19,21 @@ dev-api:
 # A phone test with real body detection (A10, D37): the production build on 5174, with /api sent to
 # the API on 8000. The dev server can only run the simulated vision. Then: adb reverse tcp:5174 tcp:5174.
 phone-web:
+	@curl -sf -o /dev/null http://localhost:8000/api/v1/health \
+		|| echo "WARNING: no API on localhost:8000, so the phone gets no data. Start the stack first: docker compose up -d --build --wait"
 	cd apps/web && VITE_FEATURE_DIRECTORY=true VITE_FEATURE_FRONT_CAMERA=true pnpm exec vite build --outDir dist-phone
+	@if command -v adb >/dev/null 2>&1 && [ "$$(adb devices | grep -c 'device$$')" = 1 ]; then \
+		adb reverse tcp:5174 tcp:5174 >/dev/null && echo "Phone: open http://localhost:5174/ in Chrome (adb reverse set)"; \
+	else echo "WARNING: adb sees no phone (or more than one): connect it, then run 'adb reverse tcp:5174 tcp:5174'"; fi
 	cd apps/web && pnpm exec vite preview --outDir dist-phone --port 5174 --strictPort --host 0.0.0.0
 
 up:
 	$(COMPOSE) up -d --build --wait
 	@env_val() { v=$$(printenv "$$1"); [ -n "$$v" ] || v=$$(sed -n "s/^$$1=//p" deploy/.env 2>/dev/null | tail -1); echo "$${v:-$$2}"; }; \
-	host=$$(env_val VT_SITE_ADDRESS vt.localhost); port=$$(env_val VT_HTTPS_PORT 443); \
-	url="https://$$host"; [ "$$port" = 443 ] || url="$$url:$$port"; \
-	echo; echo "Virtual Tailor is running: $$url"; \
-	echo "API health: $$url/api/v1/health"; \
-	echo "Load the demo data with 'make seed'. Stop the stack with 'make down'."
+	echo; echo "Virtual Tailor is running with the demo data:"; \
+	echo "  web and API: http://localhost:$$(env_val VT_HTTP_PORT 8080)  (or https://localhost:$$(env_val VT_HTTPS_PORT 8443))"; \
+	echo "  API alone:   http://localhost:$$(env_val VT_API_PORT 8000)/api/v1/docs"; \
+	echo "Stop the stack with 'make down'."
 
 down:
 	$(COMPOSE) down
