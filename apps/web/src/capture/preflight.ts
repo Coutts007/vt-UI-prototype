@@ -18,7 +18,16 @@ export interface PreflightFacts {
 }
 
 export interface PreflightItem {
-  id: 'secure' | 'browser' | 'simd' | 'memory' | 'camera' | 'resolution' | 'sensors' | 'storage' | 'models';
+  id:
+    | 'secure'
+    | 'browser'
+    | 'simd'
+    | 'memory'
+    | 'camera'
+    | 'resolution'
+    | 'sensors'
+    | 'storage'
+    | 'models';
   label: TranslationKey;
   status: PreflightStatus;
   message?: TranslationKey;
@@ -48,9 +57,21 @@ export function runPreflight(facts: PreflightFacts): PreflightItem[] {
           ? 'caution'
           : 'pass';
   const memory: PreflightStatus =
-    facts.memoryGb === null ? 'pass' : facts.memoryGb <= 2 ? 'fail' : facts.memoryGb <= 3 ? 'caution' : 'pass';
+    facts.memoryGb === null
+      ? 'pass'
+      : facts.memoryGb <= 2
+        ? 'fail'
+        : facts.memoryGb <= 3
+          ? 'caution'
+          : 'pass';
   const resolution: PreflightStatus =
-    facts.streamMax === null ? 'pass' : facts.streamMax < 1280 ? 'fail' : facts.streamMax < 1920 ? 'caution' : 'pass';
+    facts.streamMax === null
+      ? 'pass'
+      : facts.streamMax < 1280
+        ? 'fail'
+        : facts.streamMax < 1920
+          ? 'caution'
+          : 'pass';
   const item = (
     id: PreflightItem['id'],
     label: TranslationKey,
@@ -65,9 +86,26 @@ export function runPreflight(facts: PreflightFacts): PreflightItem[] {
     item('camera', 'checkRearCamera', facts.videoInputs === 0 ? 'fail' : 'pass', 'pfCamera'),
     item('resolution', 'checkResolution', resolution, 'pfResolution'),
     item('sensors', 'checkSensors', facts.motion === 'absent' ? 'caution' : 'pass', 'pfMotion'),
-    item('storage', 'checkStorage', facts.freeMb !== null && facts.freeMb < 100 ? 'caution' : 'pass', 'pfStorage'),
+    item(
+      'storage',
+      'checkStorage',
+      facts.freeMb !== null && facts.freeMb < 100 ? 'caution' : 'pass',
+      'pfStorage',
+    ),
     item('models', 'checkModels', 'pass', 'captureUnavailable'),
   ];
+}
+
+/**
+ * Checks that only make measuring slower or less exact: the client may go on past one of them alone
+ * (owner request 2026-12-03). A missing secure context, camera or SIMD stops capture outright.
+ */
+const OVERRIDABLE: readonly PreflightItem['id'][] = ['browser', 'memory', 'resolution'];
+
+/** The one failed check the client may proceed past, or null when none or more than one failed. */
+export function proceedAnywayItem(items: PreflightItem[]): PreflightItem | null {
+  const failed = items.filter((item) => item.status === 'fail');
+  return failed.length === 1 && OVERRIDABLE.includes(failed[0].id) ? failed[0] : null;
 }
 
 export function overallVerdict(items: PreflightItem[]): Verdict {
@@ -77,7 +115,8 @@ export function overallVerdict(items: PreflightItem[]): Verdict {
 
 // (module (func (result v128) i32.const 0 i8x16.splat i8x16.popcnt)): valid only where WebAssembly SIMD exists.
 export const SIMD_PROBE = new Uint8Array([
-  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11,
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15,
+  253, 98, 11,
 ]);
 
 function motionFact(waitMs: number): Promise<PreflightFacts['motion']> {
