@@ -43,7 +43,8 @@ test('real models and detector read the synthetic figure', async ({ page }) => {
   });
   await real(page);
   await tuningReady(page);
-  await expect(value(page, 'frame size')).toContainText('720 x 1280');
+  // The live checks read a 640 px frame (D57); the camera still delivers 720 x 1280 (below).
+  await expect(value(page, 'frame size')).toContainText('360 x 640');
   await expect(value(page, 'landmarks')).toContainText('33', { timeout: 30_000 });
   // No sheet (D56): the detector is not loaded, so no marker is read and the sheet check passes.
   await expect(value(page, 'marker side px')).toHaveText('-');
