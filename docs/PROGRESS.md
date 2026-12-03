@@ -2,6 +2,11 @@
 
 The newest entry comes first. Every change or improvement adds a line in the same commit.
 
+## 2026-12-03: the whole stack with one command on localhost, and phone-web checks its own set-up
+
+- **`docker compose up -d --build --wait` from the repository root** (`compose.yaml`, also `make up`) runs Postgres, the migrations, the API, the demo seed and Caddy. Web and API on one origin at `http://localhost:8080` (and `https://localhost:8443` with Caddy's local certificate); the API alone on `http://localhost:8000` (docs at `/api/v1/docs`). `deploy/docker-compose.local.yml` holds the local differences (site address `http://localhost, https://localhost`, ports 8080/8443/8000, a one-shot `seed` service that Caddy waits for); `deploy/docker-compose.yml` is unchanged, so the production and study profiles keep their ports. `deploy/.env` is read when present and optional. `make up/down/seed` use the same stack. Checked: every address returns 200 and `GET /tailors` returns the seed tailors.
+- **`make phone-web`** warns when no API answers on `localhost:8000` (the phone then shows no data: the old `make up` never published the API there) and runs `adb reverse tcp:5174 tcp:5174` when exactly one phone is connected; the owner's phone was connected over wireless debugging with no reverse set, so `localhost:5174` on the phone reached nothing. README "Run everything locally" and "Run on a phone" rewritten.
+
 ## 2026-12-03: smoother capture, less repeated guidance (D57)
 
 - **Guidance only for lasting problems:** a correction is spoken once it has lasted 1 s without a break (the screen shows it at once; the 3 s and 6 s pacing stay). "Good" now answers a spoken correction only, so a flickering check is neither read out nor praised. "Hold still" is not spoken while it is the only failing check and inside its 3 s grace (it passes by itself).

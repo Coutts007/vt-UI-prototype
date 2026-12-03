@@ -1,0 +1,11 @@
+# Local stack in one command, from the repository root:
+#   docker compose up -d --build --wait
+# Web and API: http://localhost:8080 · API alone: http://localhost:8000/api/v1/docs
+# Demo data is loaded by the `seed` service. Stop with `docker compose down`.
+# Ports and switches can be set in deploy/.env (VT_HTTP_PORT, VT_HTTPS_PORT, VT_API_PORT, ...).
+name: virtual-tailor
+
+include:
+  - path:
+      - deploy/docker-compose.yml
+      - deploy/docker-compose.local.yml
