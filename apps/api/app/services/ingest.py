@@ -256,6 +256,18 @@ async def _rows_this_round(session: AsyncSession, client: Client) -> int:
     return found or 0
 
 
+async def holds_tailor_entries(session: AsyncSession, client: Client) -> bool:
+    """D58: a tailor's own entries in this round. A claim that reaches them is a claim over data,
+    so the tailor's claim review shows it, though the entries never lock the phone out."""
+    return bool(
+        await session.scalar(
+            select(
+                exists().where(*_this_round(client), MeasurementProfile.source == "tailor_entry")
+            )
+        )
+    )
+
+
 def _claim(
     request: Request, session: AsyncSession, client: Client, secret: str, *, over_data: bool
 ) -> None:
@@ -409,7 +421,8 @@ async def ingest(
         session.add(row)
         if not claimed:
             assert secret is not None
-            _claim(request, session, client, secret, over_data=False)
+            over = await holds_tailor_entries(session, client)
+            _claim(request, session, client, secret, over_data=over)
         await session.flush()
         for item in body.measurements:
             session.add(

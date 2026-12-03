@@ -44,6 +44,7 @@ from app.services.ingest import (
     _stored_values,
     _this_round,
     canonical_hash,
+    holds_tailor_entries,
     invalid,
     older_app,
 )
@@ -256,7 +257,8 @@ async def ingest_manual(
         session.add(row)
         if not claimed:
             assert secret is not None
-            _claim(request, session, client, secret, over_data=False)
+            over = await holds_tailor_entries(session, client)
+            _claim(request, session, client, secret, over_data=over)
         await session.flush()
         session.add_all(_rows(row.profile_id, body.values, "check"))
         if not is_final:

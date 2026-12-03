@@ -260,6 +260,14 @@ async def test_a_tailor_entry_does_not_lock_out_the_clients_phone(
     capture = payload(who["client_code"], version=5)
     reply = await client.post("/api/v1/profiles", json=capture, headers=key(capture))
     assert reply.status_code == 201, reply.text
+    # The claim reaches the tailor's entry, so it is audited as a claim over data (D45).
+    claim = await session.scalar(
+        select(AuditLog).where(
+            AuditLog.action == "client_code_claim",
+            AuditLog.client_id == uuid.UUID(who["client_id"]),
+        )
+    )
+    assert claim and claim.detail == {"over_data": True}
 
 
 async def test_a_tailor_cannot_enter_for_a_study_participant(client: AsyncClient) -> None:

@@ -875,6 +875,8 @@ export function createHandlers(options: MockOptions = {}) {
           : problem('validation_failed', {
               errors: [{ field: 'profile_id', code: 'profile_id_reused' }],
             });
+      if (db.withdrawals.some((w) => w.client_id === client.client_id && w.withdrawn_at))
+        return problem('consent_missing');
       if (db.participants.some((p) => p.client_code === client.client_code))
         return problem('validation_failed', {
           errors: [{ field: 'client_code', code: 'study_not_allowed' }],
@@ -901,8 +903,8 @@ export function createHandlers(options: MockOptions = {}) {
         source: 'tailor_entry',
         covariates: {
           height_mm_entered: stature,
-          sex: 'unspecified',
-          clothing_fit: 'fitted',
+          sex: ['female', 'male'].includes(client.sex) ? client.sex : 'unspecified',
+          clothing_fit: client.clothing_fit === 'loose' ? 'loose' : 'fitted',
           code_verified: true,
         },
         consent,

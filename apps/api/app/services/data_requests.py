@@ -212,7 +212,7 @@ async def request_deletion(
         detail={
             "reason": body.reason,
             "status": status,
-            "deleted": len(sessions),
+            "deleted": len(rows),
             "retained": retained or 0,
             "earlier": earlier or 0,
             # What the tailor's claim review must show: a deletion that wiped what they typed (D45).
