@@ -221,7 +221,8 @@ def test_weak_marker_flags_sites_using_that_view():
 
 def test_failed_side_view_fails_only_sites_needing_it():
     data = make_input(BODY)
-    data["marker_side"] = None
+    x, y = data["marker_side"]["corners"][0]
+    data["marker_side"]["corners"] = [[x, y]] * 4  # present but untrusted: the view fails
     result = derive(data, RULES)
     for code in ("chest", "waist", "hip", "neck", "outleg"):
         assert site(result, code).value_mm is None
@@ -508,3 +509,24 @@ def test_rules_really_choose_the_neck_level():
     neck = site(derive(asymmetric_input(), rules), "neck")
     # Front y = 300 - 0.2 x 800 = 140, u 0.025. Side y = 400 - 0.2 x 600 = 280, u 0.05.
     assert (neck.a_mm, neck.b_mm) == (pytest.approx(102.5), pytest.approx(55.0))
+
+
+def test_no_marker_scales_from_the_stated_height():
+    data = make_input(BODY)
+    data["marker_front"] = None
+    data["marker_side"] = None
+    result = derive(data, RULES)
+    assert result.disagreement_pct is None
+    assert result.scale_front == result.scale_stature
+    for code in ("stature", "chest", "inleg"):
+        assert site(result, code).reasons == ["scale_from_height"]
+        assert site(result, code).flag == "check"
+    height = data["covariates"]["height_mm_entered"]
+    assert abs(site(result, "stature").raw_mm - height) < 0.5
+
+
+def test_no_front_marker_gives_no_free_arm_warning():
+    data = make_input(BODY)
+    data["marker_front"] = None
+    data["session"]["free_arm"] = None
+    assert "free_arm_unknown" not in site(derive(data, RULES), "sleeve").reasons

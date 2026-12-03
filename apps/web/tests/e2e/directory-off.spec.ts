@@ -65,6 +65,10 @@ test.describe('a production build with the flag unset', () => {
     const code = readFileSync(join(dist, 'assets', setup), 'utf8');
     expect(code.includes('seeScreenQuestion')).toBe(false);
     expect(code.includes('frontCameraTooSmall')).toBe(false);
+    const capture = assets.find((name) => name.startsWith('CaptureView-'))!;
+    const captureCode = readFileSync(join(dist, 'assets', capture), 'utf8');
+    expect(captureCode.includes('switchToFront')).toBe(false);
+    expect(captureCode.includes('holdSampling')).toBe(false);
   });
 
   test('the running build has no route or link to it', async ({ page }) => {

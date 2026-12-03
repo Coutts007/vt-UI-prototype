@@ -28,9 +28,6 @@ async function toReview(page: Page, code: string) {
   }
   await page.getByRole('button', { name: en.openCamera }).click();
   await page.getByRole('button', { name: en.continue, exact: true }).click({ timeout: 15_000 });
-  await page.getByText(en.sheetOptionTailor, { exact: true }).click();
-  await page.getByRole('button', { name: en.printCheckYes }).click();
-  await page.getByRole('button', { name: en.continue, exact: true }).click();
   await page.getByRole('button', { name: en.downloadLater }).click();
   await page.getByRole('button', { name: en.continue, exact: true }).click();
   await page.getByRole('button', { name: en.allowCamera }).click();

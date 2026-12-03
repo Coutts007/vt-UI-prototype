@@ -39,3 +39,11 @@ Most of these exist because the two languages round or add differently.
 - **Side view:** use the right side (12, 24, 26) unless the left (11, 23) has a strictly higher visibility total.
 - **Pose limits:** a hip at or above the shoulder fails that view. A knee at or above the hip fails the hip site with `mask_gap`.
 - **Plausibility:** `plausible_mm` is inclusive, and is checked before rounding.
+
+## No printed sheet (scale from stated height)
+
+- A view whose marker is `null` takes its scale from the stated height: `height_mm_entered / (mask_bottom_px - mask_top_px)` of that view's own silhouette, with no depth correction. A marker that is present but untrusted (aspect, zero side) still fails the view.
+- If either marker is `null`, every site that is not failed carries the reason `scale_from_height` (last in `REASONS`), so its flag is at least `check`.
+- With a `null` front marker, `scale_stature` equals `scale_front` and `disagreement_pct` is null (no `scale_disagree`). With a front marker and a `null` side marker the disagreement is still computed from the front.
+- A `null` marker never raises `marker_weak`; a `null` front marker gives no `free_arm_unknown` (the arm is the clearer one, silently).
+- Cases: `edge-no-marker-front`, `edge-no-marker-both`, `edge-no-marker-height-1600` (height 1600, unknown free arm, loose, level unchecked), `edge-side-marker-missing` (now height-scaled), `edge-side-marker-degenerate` (the old failing case).

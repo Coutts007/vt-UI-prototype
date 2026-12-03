@@ -23,6 +23,8 @@ export class CaptureSession {
   modelVariant: 'lite' | 'full' = 'lite';
   /** Rear by default (A3); the front camera only through its flag (A4). */
   cameraFacing: CameraFacing = 'environment';
+  /** The client heard the test phrase at set-up (A3 item 2). Needed before the rear camera's voice is used. */
+  volumeHeard = false;
   startedAt = '';
   /** Set after a save, so Saved can show the status while the profile syncs. */
   savedProfileId: string | null = null;
@@ -51,6 +53,7 @@ export class CaptureSession {
     this.releaseMasks();
     this.profile = null;
     this.cameraFacing = facing;
+    this.volumeHeard = false;
     this.startedAt = new Date().toISOString();
     this.send({ type: 'START', mode });
   }

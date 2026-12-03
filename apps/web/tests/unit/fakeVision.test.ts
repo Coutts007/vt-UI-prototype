@@ -8,6 +8,9 @@ import {
   RECOVER_AFTER_SAMPLES,
   SCENARIOS,
 } from '../../src/vision/fakeVision';
+import { withSheet } from './sheetMode';
+
+withSheet();
 
 const client = (options = {}) =>
   new VisionClient(new FakeVisionWorker({ ...DEFAULT_FAKE, ...options }));
@@ -89,8 +92,8 @@ describe('burst', () => {
         corners: frame.marker!.corners.map(([x, y]) => [x + i * 3, y]),
       },
     }));
-    expect(combineBurst({ frames: spread })!.marker_confidence).toBeLessThan(
-      combineBurst({ frames })!.marker_confidence,
+    expect(combineBurst({ frames: spread })!.marker_confidence!).toBeLessThan(
+      combineBurst({ frames })!.marker_confidence!,
     );
   });
 });

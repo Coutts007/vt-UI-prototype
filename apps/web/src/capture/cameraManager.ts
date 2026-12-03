@@ -3,7 +3,7 @@
 import { frameGeometry } from '../vision/frameMath';
 import { trackFrame } from '../vision/ledger';
 import { CAPTURE_CONFIG } from './config';
-import { CameraFacing, cameraConstraints } from './camera';
+import { CameraFacing, cameraConstraints, getCameraStream } from './camera';
 
 export interface AppliedCamera {
   width: number;
@@ -51,7 +51,7 @@ export class CameraManager {
   private readonly onPageHide = () => this.stop();
 
   private async open(constraints: MediaTrackConstraints, generation: number): Promise<MediaStream> {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+    const stream = await getCameraStream(constraints);
     if (generation !== this.generation) {
       stream.getTracks().forEach((track) => track.stop());
       throw new CameraStopped('camera_stopped');
@@ -103,7 +103,7 @@ export class CameraManager {
     if (generation !== this.generation) throw new CameraStopped('camera_stopped');
 
     const settings = track.getSettings() as ZoomSettings;
-    const portrait = frameGeometry(settings.width ?? 0, settings.height ?? 0, 1e6, true);
+    const portrait = frameGeometry(settings.width ?? 0, settings.height ?? 0, 1e6, false);
     // The front camera must give a 1080p stream (A4); the rear one measures from 1280 (10.1.1).
     const minLongEdge = facing === 'user' ? CAPTURE_CONFIG.frames.frontCameraLongEdge : CAPTURE_CONFIG.frames.minLongEdge;
     if (Math.max(portrait.w, portrait.h) < minLongEdge) {
@@ -162,7 +162,7 @@ export class CameraManager {
   async grab(longEdge: number): Promise<ImageBitmap> {
     const video = this.video;
     if (!video || !this.stream || video.readyState < 2 || !video.videoWidth) throw new Error('no_frame');
-    const { w, h, rotate } = frameGeometry(video.videoWidth, video.videoHeight, longEdge, true);
+    const { w, h, rotate } = frameGeometry(video.videoWidth, video.videoHeight, longEdge, false);
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;

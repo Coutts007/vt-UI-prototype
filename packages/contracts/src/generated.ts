@@ -1111,7 +1111,7 @@ export interface components {
         /** @enum {string} */
         Flag: "pass" | "check" | "fail";
         /** @enum {string} */
-        FlagReason: "scale_disagree" | "level_unchecked" | "loose_clothing" | "landmark_low" | "mask_gap" | "out_of_range" | "crotch_not_found" | "marker_weak" | "waist_level_mismatch" | "chest_level_mismatch" | "view_failed" | "free_arm_unknown";
+        FlagReason: "scale_disagree" | "level_unchecked" | "loose_clothing" | "landmark_low" | "mask_gap" | "out_of_range" | "crotch_not_found" | "marker_weak" | "waist_level_mismatch" | "chest_level_mismatch" | "view_failed" | "free_arm_unknown" | "scale_from_height";
         /** @enum {string} */
         CheckState: "pass" | "fail" | "skipped";
         ClientCode: string;
@@ -1291,8 +1291,8 @@ export interface components {
             session: components["schemas"]["CaptureSession"];
             landmarks_front: components["schemas"]["LandmarkSet"];
             landmarks_side: components["schemas"]["LandmarkSet"];
-            marker_front: components["schemas"]["MarkerObs"];
-            marker_side: components["schemas"]["MarkerObs"];
+            marker_front: components["schemas"]["MarkerObs"] | null;
+            marker_side: components["schemas"]["MarkerObs"] | null;
             silhouette_front: components["schemas"]["SilhouetteFront"];
             silhouette_side: components["schemas"]["SilhouetteSide"];
             measurements: components["schemas"]["Measurement"][];
@@ -1332,8 +1332,8 @@ export interface components {
             session: components["schemas"]["CaptureSession"];
             landmarks_front: components["schemas"]["LandmarkSet"];
             landmarks_side: components["schemas"]["LandmarkSet"];
-            marker_front: components["schemas"]["MarkerObs"];
-            marker_side: components["schemas"]["MarkerObs"];
+            marker_front: components["schemas"]["MarkerObs"] | null;
+            marker_side: components["schemas"]["MarkerObs"] | null;
             silhouette_front: components["schemas"]["SilhouetteFront"] | null;
             silhouette_side: components["schemas"]["SilhouetteSide"] | null;
             measurements: components["schemas"]["Measurement"][];

@@ -44,9 +44,10 @@ test('real models and detector read the synthetic figure', async ({ page }) => {
   await real(page);
   await tuningReady(page);
   await expect(value(page, 'frame size')).toContainText('720 x 1280');
-  await expect(value(page, 'marker side px')).not.toHaveText('-', { timeout: 30_000 });
-  await expect(value(page, 'sheet')).toHaveText('pass');
   await expect(value(page, 'landmarks')).toContainText('33', { timeout: 30_000 });
+  // No sheet (D56): the detector is not loaded, so no marker is read and the sheet check passes.
+  await expect(value(page, 'marker side px')).toHaveText('-');
+  await expect(value(page, 'sheet')).toHaveText('pass');
   await expect(value(page, 'person')).toHaveText('pass');
   await expect(value(page, 'frame')).toBeVisible();
   await expect(value(page, 'light')).toHaveText('pass');
@@ -117,9 +118,6 @@ test('through the client flow: real download, then the front view is measured an
   }
   await page.getByRole('button', { name: en.openCamera }).click();
   await page.getByRole('button', { name: en.continue, exact: true }).click({ timeout: 15_000 });
-  await page.getByText(en.sheetOptionTailor, { exact: true }).click();
-  await page.getByRole('button', { name: en.printCheckYes }).click();
-  await page.getByRole('button', { name: en.continue, exact: true }).click();
   await expect(page).toHaveURL(/\/setup/);
 
   await page.getByRole('button', { name: en.downloadNow }).click();

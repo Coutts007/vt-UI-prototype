@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Camera, Check, Circle, HelpCircle, Volume2, VolumeX, X } from 'lucide-react';
+import { Camera, Check, Circle, HelpCircle, SwitchCamera, Volume2, VolumeX, X } from 'lucide-react';
 import { voiceGuide } from '../../capture/audio';
 import { CheckId } from '../../capture/checks';
 import { CaptureRunner, RunnerSnapshot } from '../../capture/runner';
-import { attachRunner, detachRunner, onCameraRelease, onCameraTrack, stopRunner } from '../../capture/runnerHost';
+import {
+  attachRunner,
+  detachRunner,
+  onCameraRelease,
+  onCameraTrack,
+  stopRunner,
+} from '../../capture/runnerHost';
 import { captureSession } from '../../capture/session';
 import { Button } from '../../components/ui/Button';
-import { LevelBubble } from '../../components/ui/LevelBubble';
 import { Dialog } from '../../components/ui/feedback';
 import { LangToggle } from '../../components/ui/forms';
 import { vtStorage } from '../../db/storage';
@@ -22,7 +27,6 @@ const ROWS: { key: TranslationKey; checks: CheckId[] }[] = [
   { key: 'checkDistance', checks: ['distance'] },
   { key: 'checkFacing', checks: ['facing'] },
   { key: 'checkArms', checks: ['arms'] },
-  { key: 'checkSheet', checks: ['sheet'] },
   { key: 'checkLightSharp', checks: ['light'] },
 ];
 
@@ -54,21 +58,33 @@ const EMPTY_SNAPSHOT: RunnerSnapshot = {
   transitionLeft: null,
   shutterReady: false,
   tilt: { beta: 90, gamma: 0 },
+  burstNote: null,
 };
 const noSubscribe = () => () => {};
 
 /**
- * The target outline: one hand holds the sheet, the other arm hangs clear of the body (A14). With the
+ * The target outline: both arms hang clear of the body (D56; A14 when the sheet is used). With the
  * front camera the preview is a mirror, so the shapes flip with it and the label stays readable (A4).
  */
-const Outline: React.FC<{ view: View; label: string; sheetLabel: string; mirrored: boolean }> = ({ view, label, sheetLabel, mirrored }) => (
-  <svg viewBox="0 0 200 400" role="img" aria-label={label} className="h-[52vh] w-auto">
-    <g stroke="#fff" strokeWidth="2.5" strokeDasharray="5,4" fill="none" opacity="0.7" transform={mirrored ? 'translate(200 0) scale(-1 1)' : undefined}>
+const Outline: React.FC<{ view: View; label: string; mirrored: boolean }> = ({
+  view,
+  label,
+  mirrored,
+}) => (
+  <svg viewBox="0 0 200 400" role="img" aria-label={label} className="h-[72vh] w-auto">
+    <g
+      stroke="#fff"
+      strokeWidth="2.5"
+      strokeDasharray="5,4"
+      fill="none"
+      opacity="0.7"
+      transform={mirrored ? 'translate(200 0) scale(-1 1)' : undefined}
+    >
       <ellipse cx="100" cy="36" rx="18" ry="24" />
       {view === 'front' ? (
         <>
           <path d="M70 66 H130 L136 200 L128 372 H106 L100 230 L94 372 H72 L64 200 Z" />
-          <path d="M70 70 L44 130 L84 140" />
+          <path d="M70 70 L50 150 L44 210" />
           <path d="M130 70 L164 150 L170 210" />
         </>
       ) : (
@@ -77,15 +93,14 @@ const Outline: React.FC<{ view: View; label: string; sheetLabel: string; mirrore
           <path d="M106 72 L124 150 L136 210" />
         </>
       )}
-      <rect x="75" y={view === 'front' ? 96 : 176} width="50" height="50" stroke="#7dd3fc" />
     </g>
-    <text x="100" y={view === 'front' ? 126 : 206} fill="#7dd3fc" fontSize="10" textAnchor="middle" fontWeight="bold">
-      {sheetLabel}
-    </text>
   </svg>
 );
 
-export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => void }> = ({ view, onNavigate }) => {
+export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => void }> = ({
+  view,
+  onNavigate,
+}) => {
   const { locale, t } = useI18n();
   const machine = useSyncExternalStore(captureSession.subscribe, captureSession.getMachine);
   const [runner, setRunner] = useState<CaptureRunner | null>(null);
@@ -97,15 +112,10 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
   );
   const [muted, setMuted] = useState(voiceGuide.getMuted());
   const [askStop, setAskStop] = useState(false);
+  const [swapping, setSwapping] = useState(false);
+  const [swapIssue, setSwapIssue] = useState<TranslationKey | null>(null);
   const [help, setHelp] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
-  // Some phones deliver a landscape stream. The pipeline turns each frame upright (frameGeometry),
-  // so the preview is turned the same way and fills the portrait screen.
-  const [sideways, setSideways] = useState(false);
-  const readOrientation = () => {
-    const video = videoRef.current;
-    if (video?.videoWidth) setSideways(video.videoWidth > video.videoHeight);
-  };
   const { state, context } = machine;
 
   voiceGuide.setLocaleSource(() => locale);
@@ -117,7 +127,12 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
     }
     let live = true;
     void vtStorage.loadDraft().then(async (draft) => {
-      const host = await attachRunner(draft.height_mm ?? 1700);
+      // The entered height is the scale (D56), so there is no default to fall back on.
+      if (!draft.height_mm) {
+        if (live) onNavigate('/start');
+        return;
+      }
+      const host = await attachRunner(draft.height_mm);
       if (live && host) {
         setRunner(host.runner);
         setSimulated(!host.real);
@@ -142,7 +157,12 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
   // The camera outlives the move from front to side. A screen that is redirecting never opens it,
   // and leaving while it is still opening stops the stream as soon as it arrives.
   useEffect(() => {
-    if (['idle', 'permissions', 'leveling', 'saved', 'discarded'].includes(captureSession.machine.state.name)) return;
+    if (
+      ['idle', 'permissions', 'leveling', 'saved', 'discarded'].includes(
+        captureSession.machine.state.name,
+      )
+    )
+      return;
     let live = true;
     let release = () => {};
     void import('../../capture/cameraManager').then(({ captureCamera, keepScreenOn }) => {
@@ -169,6 +189,44 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
     onNavigate(captureSession.machine.state.name === 'review' ? '/review' : '/setup');
   };
 
+  // D54: the camera can be swapped until the first view is taken, so one session never mixes cameras.
+  const canSwap =
+    __VT_FRONT_CAMERA__ &&
+    context.mode === 'self' &&
+    (state.name === 'walkAway' || state.name === 'checking') &&
+    state.view === 'front' &&
+    !captureSession.views.front &&
+    !swapping &&
+    (captureSession.cameraFacing === 'user' || !vtStorage.getDraft().front_camera_unavailable);
+
+  const swapCamera = async () => {
+    const from = captureSession.cameraFacing;
+    const to = from === 'user' ? 'environment' : 'user';
+    setSwapIssue(null);
+    if (to === 'environment' && !captureSession.volumeHeard) {
+      // The rear camera speaks to the client, so the volume check at set-up comes first (A3 item 2).
+      vtStorage.saveDraft({ ...vtStorage.getDraft(), camera_facing: 'environment' });
+      stop();
+      return;
+    }
+    setSwapping(true);
+    runner?.holdSampling(true);
+    const { captureCamera } = await import('../../capture/cameraManager');
+    try {
+      await captureCamera.start(to);
+      captureSession.cameraFacing = to;
+      vtStorage.saveDraft({ ...vtStorage.getDraft(), camera_facing: to });
+    } catch {
+      setSwapIssue(to === 'user' ? 'frontCameraTooSmall' : 'pfCamera');
+      await captureCamera
+        .start(from)
+        .catch(() => captureSession.send({ type: 'VISION_UNAVAILABLE' }));
+    } finally {
+      runner?.holdSampling(false);
+      setSwapping(false);
+    }
+  };
+
   if (state.name === 'error') {
     return (
       <main className="fixed inset-0 z-50 bg-[#0E0E10] text-white flex flex-col items-center justify-center gap-4 p-6 text-center">
@@ -191,21 +249,18 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
   const message = (): string => {
     if (state.name === 'burst') return t('holdStill');
     if (state.name === 'viewDone') return t('done');
-    if (snapshot.instruction) return t((visual && SHORT[snapshot.instruction]) || snapshot.instruction);
+    if (snapshot.instruction)
+      return t((visual && SHORT[snapshot.instruction]) || snapshot.instruction);
     return snapshot.results ? t('holdStill') : t('checksStarting');
   };
 
-  // The preview covers the whole screen. A sideways stream is sized to the screen turned through
-  // 90 degrees, then rotated clockwise as grab() does; the mirror is applied last, in screen space.
-  const videoStyle: React.CSSProperties = sideways
-    ? {
-        width: '100dvh',
-        height: '100dvw',
-        top: '50%',
-        left: '50%',
-        transform: `translate(-50%, -50%)${mirrored ? ' scaleX(-1)' : ''} rotate(90deg)`,
-      }
-    : { inset: 0, width: '100%', height: '100%', transform: mirrored ? 'scaleX(-1)' : undefined };
+  // The preview covers the whole screen, as delivered (D55). Only the front camera is mirrored.
+  const videoStyle: React.CSSProperties = {
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    transform: mirrored ? 'scaleX(-1)' : undefined,
+  };
 
   return (
     <main
@@ -218,9 +273,6 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
         ref={videoRef}
         playsInline
         muted
-        onLoadedMetadata={readOrientation}
-        onResize={readOrientation}
-        data-sideways={sideways}
         className="absolute max-w-none object-cover"
         style={videoStyle}
       />
@@ -229,81 +281,149 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
         aria-hidden="true"
         className={`absolute inset-0 z-[45] pointer-events-none ${visual ? 'border-[28px]' : 'border-[16px]'} ${BORDER[snapshot.border]}`}
       />
-      <div className="relative flex items-center justify-between gap-2 px-2 py-1 bg-black/70 z-30">
+      <div className="relative flex items-center justify-between gap-2 px-2 py-1 bg-gradient-to-b from-black/40 to-transparent drop-shadow-md z-30">
         <div className="bg-white text-black rounded-lg">
           <LangToggle />
         </div>
-        <h1 className="text-sm font-semibold text-center">{view === 'front' ? t('frontViewTitle') : t('sideViewTitle')}</h1>
-        <button type="button" aria-label={t('stopMeasuringConfirm')} onClick={() => setAskStop(true)} className="min-h-12 min-w-12 flex items-center justify-center cursor-pointer">
-          <X aria-hidden="true" className="w-6 h-6" />
-        </button>
+        <h1 className="text-sm font-semibold text-center">
+          {view === 'front' ? t('frontViewTitle') : t('sideViewTitle')}
+        </h1>
+        <div className="flex items-center">
+          {canSwap && (
+            <button
+              type="button"
+              aria-label={t(
+                captureSession.cameraFacing === 'user' ? 'switchToRear' : 'switchToFront',
+              )}
+              onClick={() => void swapCamera()}
+              className="min-h-12 min-w-12 flex items-center justify-center cursor-pointer"
+            >
+              <SwitchCamera aria-hidden="true" className="w-6 h-6" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={t('stopMeasuringConfirm')}
+            onClick={() => setAskStop(true)}
+            className="min-h-12 min-w-12 flex items-center justify-center cursor-pointer"
+          >
+            <X aria-hidden="true" className="w-6 h-6" />
+          </button>
+        </div>
       </div>
+      {__VT_FRONT_CAMERA__ && swapIssue && (
+        <p
+          role="alert"
+          className="relative z-30 bg-amber-300 text-black text-center text-xs font-bold px-2 py-1"
+        >
+          {t(swapIssue)}
+        </p>
+      )}
       {simulated && (
-        <p role="status" className="relative z-30 bg-amber-300 text-black text-center text-xs font-bold px-2 py-1">
+        <p
+          role="status"
+          className="relative z-30 bg-amber-300 text-black text-center text-xs font-bold px-2 py-1"
+        >
           {t('simulatedVisionBanner')}
         </p>
       )}
 
       <div className="relative flex-1 overflow-hidden flex items-center justify-center">
         <div className="relative z-10 pointer-events-none">
-          <Outline view={view} label={t('outlineLabel')} sheetLabel={t('sheetHere')} mirrored={mirrored} />
+          <Outline
+            view={view}
+            label={t('outlineLabel')}
+            mirrored={mirrored}
+          />
         </div>
 
-        <ul aria-label={t('checksLabel')} className="absolute left-1 top-1 z-20 p-1.5 rounded-lg bg-black/70 text-xs space-y-0.5 max-w-[46%]">
+        <ul
+          aria-label={t('checksLabel')}
+          className="absolute left-2 top-1 z-20 text-sm font-semibold drop-shadow-md space-y-1 max-w-[60%]"
+        >
           {ROWS.map((row) => {
             const rowResult = rowState(row.checks);
             return (
-              <li key={row.key} className="flex items-center gap-1" data-check={row.key} data-result={rowResult}>
-                {rowResult === 'pass' && <Check aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400 shrink-0" />}
-                {rowResult === 'fail' && <X aria-hidden="true" className="w-3.5 h-3.5 text-rose-400 shrink-0" />}
-                {rowResult === 'wait' && <Circle aria-hidden="true" className="w-3.5 h-3.5 text-slate-300 shrink-0" />}
+              <li
+                key={row.key}
+                className={rowResult === 'pass' ? 'sr-only' : 'flex items-center gap-1'}
+                data-check={row.key}
+                data-result={rowResult}
+              >
+                {rowResult === 'pass' && (
+                  <Check aria-hidden="true" className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                )}
+                {rowResult === 'fail' && (
+                  <X aria-hidden="true" className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                )}
+                {rowResult === 'wait' && (
+                  <Circle aria-hidden="true" className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+                )}
                 <span>{t(row.key)}</span>
                 <span className="sr-only">
-                  {t(rowResult === 'pass' ? 'pfPass' : rowResult === 'fail' ? 'pfFail' : 'pfWaiting')}
+                  {t(
+                    rowResult === 'pass' ? 'pfPass' : rowResult === 'fail' ? 'pfFail' : 'pfWaiting',
+                  )}
                 </span>
               </li>
             );
           })}
         </ul>
 
-        <div aria-hidden="true" className="absolute right-1 top-1 z-20 p-1 rounded-lg bg-black/70">
-          <LevelBubble beta={snapshot.tilt.beta} gamma={snapshot.tilt.gamma} size="sm" />
-        </div>
-
         <div className="absolute bottom-2 inset-x-1 z-30 text-center">
+          {snapshot.burstNote && (
+            <p data-testid="burst-note" className="mb-1 text-xs bg-black/45 rounded px-2 py-1 inline-block font-mono">
+              {snapshot.burstNote}
+            </p>
+          )}
           <p
             role="status"
             data-testid="instruction"
-            className={`inline-block bg-black/85 rounded-2xl px-3 py-2 font-black leading-tight ${visual ? 'text-[clamp(36px,12vw,80px)]' : 'text-[clamp(28px,9vw,56px)]'}`}
+            className={`inline-block bg-black/35 drop-shadow-lg rounded-2xl px-3 py-2 font-black leading-tight ${visual ? 'text-[clamp(36px,12vw,80px)]' : 'text-[clamp(28px,9vw,56px)]'}`}
           >
             {message()}
           </p>
         </div>
 
         {snapshot.walkLeft !== null && (
-          <div className="absolute inset-0 z-40 bg-black/80 flex flex-col items-center justify-center p-6 text-center" data-testid="walk">
-            <p className="text-3xl font-bold">{t('walkToWallCountdown', { n: snapshot.walkLeft })}</p>
+          <div
+            className="absolute inset-0 z-40 bg-black/45 flex flex-col items-center justify-center p-6 text-center"
+            data-testid="walk"
+          >
+            <p className="text-3xl font-bold">
+              {t('walkToWallCountdown', { n: snapshot.walkLeft })}
+            </p>
             <p className="mt-3">{t('walkAwayPrompt')}</p>
           </div>
         )}
         {snapshot.countdown !== null && (
-          <div className="absolute inset-0 z-40 bg-black/40 flex items-center justify-center">
-            <span data-testid="countdown" className="text-[9rem] font-black text-emerald-300 leading-none">
+          <div className="absolute inset-0 z-40 bg-black/15 flex items-center justify-center">
+            <span
+              data-testid="countdown"
+              className="text-[9rem] font-black text-emerald-300 leading-none"
+            >
               {snapshot.countdown}
             </span>
           </div>
         )}
         {snapshot.transitionLeft !== null && (
-          <div className="absolute inset-0 z-40 bg-black/85 flex flex-col items-center justify-center p-6 text-center" data-testid="turn">
+          <div
+            className="absolute inset-0 z-40 bg-black/50 flex flex-col items-center justify-center p-6 text-center"
+            data-testid="turn"
+          >
             <p className="text-2xl font-bold leading-snug">{t('sideViewTransition')}</p>
             <p className="text-5xl font-black mt-4">{snapshot.transitionLeft}</p>
           </div>
         )}
       </div>
 
-      <div className="relative bg-black/80 px-2 py-2 z-30">
+      <div className="relative bg-gradient-to-t from-black/45 to-transparent drop-shadow-md px-2 py-2 z-30">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" onClick={() => setHelp(true)} className="min-h-12 px-2 flex items-center gap-1 text-sm cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setHelp(true)}
+            className="min-h-12 px-2 flex items-center gap-1 text-sm cursor-pointer"
+          >
             <HelpCircle aria-hidden="true" className="w-5 h-5" />
             <span>{t('helpShort')}</span>
           </button>
@@ -318,7 +438,7 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
               <Camera aria-hidden="true" className="w-8 h-8" />
             </button>
           ) : (
-            <p className="text-xs text-center flex-1">{t('autoCaptureNotice')}</p>
+            <span className="flex-1" />
           )}
           <button
             type="button"
@@ -328,12 +448,20 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
             }}
             className="min-h-12 px-2 flex items-center gap-1 text-sm cursor-pointer"
           >
-            {muted ? <VolumeX aria-hidden="true" className="w-5 h-5" /> : <Volume2 aria-hidden="true" className="w-5 h-5" />}
+            {muted ? (
+              <VolumeX aria-hidden="true" className="w-5 h-5" />
+            ) : (
+              <Volume2 aria-hidden="true" className="w-5 h-5" />
+            )}
             <span>{muted ? t('unmuteToggle') : t('muteToggle')}</span>
           </button>
         </div>
         {context.mode === 'assisted' && view === 'side' && state.name === 'checking' && (
-          <button type="button" onClick={() => captureSession.send({ type: 'FLIP_VIEW' })} className="min-h-12 w-full underline text-sm cursor-pointer">
+          <button
+            type="button"
+            onClick={() => captureSession.send({ type: 'FLIP_VIEW' })}
+            className="min-h-12 w-full underline text-sm cursor-pointer"
+          >
             {t('flipView')}
           </button>
         )}
@@ -351,7 +479,9 @@ export const CaptureView: React.FC<{ view: View; onNavigate: (path: string) => v
         </div>
       </Dialog>
       <Dialog title={t('helpTitle')} open={help} onClose={() => setHelp(false)}>
-        <p className="text-[var(--vt-ink)]">{t(view === 'front' ? 'helpFrontBody' : 'helpSideBody')}</p>
+        <p className="text-[var(--vt-ink)]">
+          {t(view === 'front' ? 'helpFrontBody' : 'helpSideBody')}
+        </p>
       </Dialog>
     </main>
   );

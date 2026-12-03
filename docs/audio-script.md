@@ -30,11 +30,11 @@ To replace a clip, save it at the same path as `<key>.mp3`, 15 KB or less (mono,
 | corr_too_bright | Too bright behind you. Move away from the window. | Mwanga mwingi nyuma yako. Ondoka dirishani. |
 | hold_still | Hold still. | Tulia. |
 | done | Done. | Imekamilika. |
-| turn_right | Turn to your right so your right shoulder faces the phone. Hold the sheet flat on your right hip. | Geuka kulia ili bega la kulia lielekee simu. Shika karatasi kwenye nyonga ya kulia. |
+| turn_right | Turn to your right so your right shoulder faces the phone. Let your arms hang a little forward. | Geuka kulia ili bega la kulia lielekee simu. Acha mikono ining'inie mbele kidogo. |
 | try_again | Please hold still and try again. | Tafadhali tulia ujaribu tena. |
 | finished | Finished. Walk back to the phone. | Imekwisha. Rudi kwenye simu. |
-| help_1 | Wear fitted clothes. Have your measuring sheet ready. | Vaa nguo za kubana. Andaa karatasi ya kupimia. |
+| help_1 | Wear fitted clothes. Have your height ready. | Vaa nguo za kubana. Jua urefu wako. |
 | help_2 | Stand the phone upright on a chair, then press start. | Simamisha simu kwenye kiti, kisha bonyeza anza. |
-| help_3 | Stand three big steps away. Hold the sheet flat on your chest. | Simama hatua tatu kubwa. Shika karatasi kifuani. |
-| help_4 | When asked, turn side on. Hold the sheet on your right hip. | Ukiambiwa, geuka ubavu. Shika karatasi kwenye nyonga ya kulia. |
+| help_3 | Stand back so your whole body is in view. Let both arms hang clear of your body. | Simama nyuma ili mwili wako mzima uonekane. Acha mikono yote ining'inie mbali na mwili. |
+| help_4 | When asked, turn side on. | Ukiambiwa, geuka ubavu. |
 | help_5 | Listen to the phone. It will tell you what to change. | Sikiliza simu. Itakuambia cha kubadilisha. |

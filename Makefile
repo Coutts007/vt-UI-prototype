@@ -18,7 +18,7 @@ dev-api:
 # A phone test with real body detection (A10, D37): the production build on 5174, with /api sent to
 # the API on 8000. The dev server can only run the simulated vision. Then: adb reverse tcp:5174 tcp:5174.
 phone-web:
-	cd apps/web && VITE_FEATURE_DIRECTORY=true pnpm exec vite build --outDir dist-phone
+	cd apps/web && VITE_FEATURE_DIRECTORY=true VITE_FEATURE_FRONT_CAMERA=true pnpm exec vite build --outDir dist-phone
 	cd apps/web && pnpm exec vite preview --outDir dist-phone --port 5174 --strictPort --host 0.0.0.0
 
 up:

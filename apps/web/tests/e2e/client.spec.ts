@@ -74,10 +74,6 @@ async function agree(page: Page, d: Dict) {
 
 async function toPlacePhone(page: Page, d: Dict) {
   await page.getByRole('button', { name: d.continue, exact: true }).click({ timeout: 15_000 });
-  await expect(page).toHaveURL(/\/sheet/);
-  await page.getByText(d.sheetOptionTailor, { exact: true }).click();
-  await page.getByRole('button', { name: d.printCheckYes }).click();
-  await page.getByRole('button', { name: d.continue, exact: true }).click();
   await expect(page).toHaveURL(/\/setup/);
   await page.getByRole('button', { name: d.downloadLater }).click();
   await page.getByRole('button', { name: d.continue, exact: true }).click();
@@ -181,6 +177,46 @@ test('denied motion on iOS skips the level check with a notice', async ({ page }
   await expect(page.getByText(en.levelSkippedNotice)).toBeVisible();
 });
 
+test('the motion permission step can be skipped (D53)', async ({ page }) => {
+  await fake(page);
+  await page.addInitScript(() => {
+    (
+      DeviceOrientationEvent as unknown as { requestPermission: () => Promise<string> }
+    ).requestPermission = () => Promise.resolve('granted');
+  });
+  await toConsent(page, en);
+  await agree(page, en);
+  await page.getByRole('button', { name: en.continue, exact: true }).click({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/setup/);
+  await page.getByRole('button', { name: en.downloadLater }).click();
+  await page.getByRole('button', { name: en.continue, exact: true }).click();
+  await page.getByRole('button', { name: en.allowCamera }).click();
+  await page.getByRole('button', { name: en.levelSkip }).click();
+  await expect(page.getByText(en.levelSkippedNotice)).toBeVisible();
+});
+
+test('the client can skip the tilt check, and take it back (D53)', async ({ page }) => {
+  await fake(page);
+  await page.addInitScript(() => {
+    (
+      DeviceOrientationEvent as unknown as { requestPermission: () => Promise<string> }
+    ).requestPermission = () => Promise.resolve('granted');
+    setInterval(() => {
+      window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta: 80, gamma: 0 }));
+    }, 100);
+  });
+  await toConsent(page, en);
+  await agree(page, en);
+  await toPlacePhone(page, en);
+  await expect(page.getByText(en.levelSkippedNotice)).toHaveCount(0);
+  await page.getByRole('button', { name: en.levelSkip }).click();
+  await expect(page.getByText(en.levelSkippedNotice)).toBeVisible();
+  await page.getByRole('button', { name: en.levelUse }).click();
+  await expect(page.getByText(en.levelSkippedNotice)).toHaveCount(0);
+  await page.getByRole('button', { name: en.levelSkip }).click();
+  await startCapture(page, en);
+});
+
 const FAILING: [string, string][] = [
   ['level_fail', 'corr_tilt'],
   ['no_person', 'corr_step_in'],
@@ -189,9 +225,6 @@ const FAILING: [string, string][] = [
   ['too_close', 'corr_too_close'],
   ['not_facing', 'corr_turn_face'],
   ['arms_tucked', 'corr_arms_away'],
-  ['sheet_missing', 'corr_sheet_flat'],
-  ['sheet_fingers', 'corr_fingers'],
-  ['sheet_small', 'corr_step_closer'],
   ['too_dark', 'corr_too_dark'],
   ['too_bright', 'corr_too_bright'],
 ];
@@ -216,7 +249,8 @@ for (const [scenario, clip] of FAILING) {
   });
 }
 
-test('a scale disagreement asks for a retake of that view', async ({ page }) => {
+// D56: scale comes from the entered height, so the two scales cannot disagree. Kept for a build with the sheet.
+test.skip('a scale disagreement asks for a retake of that view', async ({ page }) => {
   test.setTimeout(120_000);
   await fake(page, { scenario: 'scale_disagree' });
   await toReview(page);
@@ -441,10 +475,6 @@ async function frontCamera(page: Page, maxLongEdge: number) {
 
 async function chooseFrontCamera(page: Page, d: Dict) {
   await page.getByRole('button', { name: d.continue, exact: true }).click({ timeout: 15_000 });
-  await expect(page).toHaveURL(/\/sheet/);
-  await page.getByText(d.sheetOptionTailor, { exact: true }).click();
-  await page.getByRole('button', { name: d.printCheckYes }).click();
-  await page.getByRole('button', { name: d.continue, exact: true }).click();
   await expect(page).toHaveURL(/\/setup/);
   await page.getByRole('button', { name: d.downloadLater }).click();
   await page.getByText(d.seeScreenYes, { exact: true }).click();
@@ -492,6 +522,31 @@ test('the front camera is a mirror with visual guidance, and the record says so 
   expect(profile).toContain('"camera_facing":"user"');
   expect(profile).toContain('"guidance_mode":"visual"');
   expect(profile).toContain('"capture_mode":"self"');
+});
+
+test('the client can swap between the cameras on the capture screen until the first view (D54)', async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await fake(page);
+  await frontCamera(page, 1920);
+  await toConsent(page, en);
+  await agree(page, en);
+  await toPlacePhone(page, en);
+  await startCapture(page, en); // rear camera, volume checked
+  const rear = page.locator('main[data-camera="environment"][data-guidance="voice"]');
+  await expect(rear).toBeVisible();
+  await page.getByRole('button', { name: en.switchToFront }).click();
+  const front = page.locator('main[data-camera="user"][data-guidance="visual"]');
+  await expect(front).toBeVisible();
+  await expect(front.locator('video')).toHaveCSS('transform', 'matrix(-1, 0, 0, 1, 0, 0)');
+  expect(
+    await page.evaluate(() => (window as unknown as { __vtFacing: string[] }).__vtFacing),
+  ).toContain('user');
+  await page.getByRole('button', { name: en.switchToRear }).click();
+  await expect(rear).toBeVisible();
+  // The capture goes on to the end on whichever camera is chosen, and the button is gone once a view is taken.
+  await expect(page).toHaveURL(/\/review/, { timeout: 120_000 });
 });
 
 test('a front camera below 1080p falls back to the rear camera and is not offered again (A4)', async ({

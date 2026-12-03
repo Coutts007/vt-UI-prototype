@@ -6,10 +6,12 @@ export type CameraFacing = 'environment' | 'user';
 
 export const CAMERA_VIDEO: MediaTrackConstraints = {
   facingMode: { ideal: 'environment' },
-  width: { ideal: 1080 },
-  height: { ideal: 1920 },
-  aspectRatio: { ideal: 9 / 16 },
-  frameRate: { ideal: 30, max: 30 },
+  // D56: `min` on both sides, because Chrome on the owner's Xiaomi ignores `ideal` portrait sizes and
+  // hands back the cropped 1920 x 1080 landscape mode (a narrow view that needed 2.5 m). Asking for a
+  // minimum height of 1280 forces a portrait mode (measured: 1440 x 1920, the full sensor height).
+  // No frameRate and no aspectRatio: either one brought the landscape mode back.
+  width: { min: 720 },
+  height: { min: 1280 },
 };
 
 /** The same stream for either camera (10.1.1, A4). The front camera is asked for exactly. */
@@ -17,12 +19,30 @@ export function cameraConstraints(facing: CameraFacing): MediaTrackConstraints {
   return facing === 'user' ? { ...CAMERA_VIDEO, facingMode: { exact: 'user' } } : CAMERA_VIDEO;
 }
 
+/**
+ * Opens the camera with `constraints`. A camera with no mode 1280 px tall (a laptop's landscape
+ * 720p webcam) refuses D56's minimum with OverconstrainedError, so it is asked again with the size
+ * as a preference only. The facing mode and device id are kept, so an absent front camera still fails.
+ */
+export async function getCameraStream(constraints: MediaTrackConstraints): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ video: constraints, audio: false });
+  } catch (error) {
+    const name = (error as DOMException).name;
+    if (name !== 'OverconstrainedError' && name !== 'ConstraintNotSatisfiedError') throw error;
+    return navigator.mediaDevices.getUserMedia({
+      video: { ...constraints, width: { ideal: 1080 }, height: { ideal: 1920 } },
+      audio: false,
+    });
+  }
+}
+
 /** Asks for the camera once and lets it go, so capture can open it without another prompt. */
 export async function requestCameraPermission(
   facing: CameraFacing = 'environment',
 ): Promise<CameraResult & { streamMax?: number }> {
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: cameraConstraints(facing), audio: false });
+    const stream = await getCameraStream(cameraConstraints(facing));
     const capabilities = stream.getVideoTracks()[0]?.getCapabilities?.();
     const streamMax = capabilities ? Math.max(capabilities.width?.max ?? 0, capabilities.height?.max ?? 0) : 0;
     stream.getTracks().forEach((track) => track.stop());

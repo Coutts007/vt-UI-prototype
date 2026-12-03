@@ -6,7 +6,6 @@ const PUBLIC = [
   '/start',
   '/consent',
   '/check',
-  '/sheet',
   '/setup',
   '/saved',
   '/me',

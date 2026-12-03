@@ -16,6 +16,7 @@ const REASONS = [
   'chest_level_mismatch',
   'view_failed',
   'free_arm_unknown',
+  'scale_from_height',
 ] as const;
 export type Reason = (typeof REASONS)[number];
 export type Arm = 'left' | 'right';
@@ -216,15 +217,27 @@ class ViewData<S extends SilhouetteBase> {
   }
 }
 
+/**
+ * D56: with no sheet in the picture, the entered height is the scale: millimetres per pixel of the mask's
+ * own height. No depth correction, since nothing here says how far away the person stood. The mask includes
+ * hair and shoes, so every value is flagged (`scale_from_height`).
+ */
+export function heightScale(silhouette: SilhouetteBase | null, heightMm: number): number | null {
+  if (!silhouette || silhouette.mask_bottom_px <= silhouette.mask_top_px || !(heightMm > 0)) return null;
+  return heightMm / (silhouette.mask_bottom_px - silhouette.mask_top_px);
+}
+
 function viewScale(
   silhouette: SilhouetteBase | null,
   landmarks: readonly Point[] | null,
   marker: Marker | null,
   view: 'front' | 'side',
   rules: Rules,
+  heightMm: number,
 ): number | null {
   if (!silhouette || !landmarks) return null;
   if (silhouette.mask_bottom_px <= silhouette.mask_top_px) return null;
+  if (marker === null) return heightScale(silhouette, heightMm);
   return correctedScale(marker, silhouette.image_w, view, rules);
 }
 
@@ -267,11 +280,11 @@ function girth(site: 'chest' | 'waist' | 'hip' | 'neck', a: number | null, b: nu
 export function derive(data: DeriveInput, rules: Rules): Derivation {
   if (rules.girth_model.type !== 'ellipse_cf') throw new Error('girth_model_not_supported');
 
-  const front = new ViewData(data.silhouette_front, data.landmarks_front, viewScale(data.silhouette_front, data.landmarks_front, data.marker_front, 'front', rules));
+  const front = new ViewData(data.silhouette_front, data.landmarks_front, viewScale(data.silhouette_front, data.landmarks_front, data.marker_front, 'front', rules, data.covariates.height_mm_entered));
   front.shoulder = [11, 12];
   front.hip = [23, 24];
   front.knee = [25, 26];
-  const side = new ViewData(data.silhouette_side, data.landmarks_side, viewScale(data.silhouette_side, data.landmarks_side, data.marker_side, 'side', rules));
+  const side = new ViewData(data.silhouette_side, data.landmarks_side, viewScale(data.silhouette_side, data.landmarks_side, data.marker_side, 'side', rules, data.covariates.height_mm_entered));
   if (data.landmarks_side) {
     const lm = data.landmarks_side;
     const useRight = lm[12].visibility + lm[24].visibility >= lm[11].visibility + lm[23].visibility;
@@ -295,13 +308,16 @@ export function derive(data: DeriveInput, rules: Rules): Derivation {
   if (front.ok) {
     const { mask_bottom_px: bottom, mask_top_px: top } = front.silhouette!;
     statureScale = covariates.height_mm_entered / (bottom - top);
-    disagreement = roundForLimit((Math.abs(front.scale! - statureScale) / front.scale!) * 100);
+    // Scaled by the entered height, the two scales are one number: there is nothing to disagree.
+    disagreement = data.marker_front === null ? null : roundForLimit((Math.abs(front.scale! - statureScale) / front.scale!) * 100);
   }
+  const fromHeight = data.marker_front === null || data.marker_side === null;
 
   let arm: Arm = session.free_arm ?? 'right';
   if (!session.free_arm) {
     if (data.landmarks_front) arm = clearerArm(data.landmarks_front);
-    for (const site of FREE_ARM_SITES) notes.warn(site, 'free_arm_unknown');
+    // Without the sheet nobody holds anything, so no arm is "unknown" (D56).
+    if (data.marker_front !== null) for (const site of FREE_ARM_SITES) notes.warn(site, 'free_arm_unknown');
   }
 
   const chest = (): SiteResult => {
@@ -438,8 +454,9 @@ export function derive(data: DeriveInput, rules: Rules): Derivation {
       if (visibility < flags.visibility_fail) notes.fail(site, 'landmark_low');
       else if (visibility < flags.visibility_check) notes.warn(site, 'landmark_low');
     }
-    if (FRONT_SITES.has(site) && data.marker_front!.confidence < flags.marker_conf_check) notes.warn(site, 'marker_weak');
-    if (SIDE_SITES.has(site) && data.marker_side!.confidence < flags.marker_conf_check) notes.warn(site, 'marker_weak');
+    if (FRONT_SITES.has(site) && data.marker_front && data.marker_front.confidence < flags.marker_conf_check) notes.warn(site, 'marker_weak');
+    if (SIDE_SITES.has(site) && data.marker_side && data.marker_side.confidence < flags.marker_conf_check) notes.warn(site, 'marker_weak');
+    if (fromHeight) notes.warn(site, 'scale_from_height');
     if (disagreement !== null) {
       const overRetake = disagreement > rules.scale.stature_disagree_retake_pct;
       const overCheck = disagreement > rules.scale.stature_disagree_check_pct;

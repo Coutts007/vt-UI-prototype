@@ -82,6 +82,22 @@ def set_key(key: str, value: Any) -> Any:
     return change
 
 
+def no_markers(*names: str) -> Any:
+    def change(data: dict[str, Any]) -> None:
+        for name in names:
+            if name == "free_arm":
+                data["session"]["free_arm"] = None
+            else:
+                data[name] = None
+
+    return change
+
+
+def degenerate_side_marker(data: dict[str, Any]) -> None:
+    x, y = data["marker_side"]["corners"][0]
+    data["marker_side"]["corners"] = [[x, y]] * 4
+
+
 def unknown_free_arm(data: dict[str, Any]) -> None:
     data["session"]["free_arm"] = None
 
@@ -182,6 +198,13 @@ def edge_cases() -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
         ("edge-free-arm-left", make_input(Body(), free_arm="left"), RULES),
         ("edge-free-arm-unknown", edited(unknown_free_arm), RULES),
         ("edge-side-marker-missing", edited(set_key("marker_side", None)), RULES),
+        ("edge-side-marker-degenerate", edited(degenerate_side_marker), RULES),
+        ("edge-no-marker-front", edited(no_markers("marker_front")), RULES),
+        ("edge-no-marker-both", edited(no_markers("marker_front", "marker_side")), RULES),
+        ("edge-no-marker-height-1600",
+         edited(no_markers("marker_front", "marker_side", "free_arm"), height_mm=1600,
+                clothing_fit="loose", level_unchecked=True),
+         RULES),
         ("edge-front-silhouette-missing", edited(set_key("silhouette_front", None)), RULES),
         ("edge-larger-scale-image", edited(larger_scale_image), RULES),
         ("edge-round-half-down", edited(set_stature_exactly(1700.5)), RULES),
