@@ -6,7 +6,7 @@ Periods marked *setting* are changed by the admin in Settings and are audited.
 
 | Data | Kept for | Removed by |
 |---|---|---|
-| Client record, profiles, orders | `retention_months` (setting, default 24) after the last of: the client's creation, an order update, a profile received; never while an order is open, and never for a study participant | Nightly job |
+| Client record, profiles (captured or keyed in by hand, D58), orders | `retention_months` (setting, default 24) after the last of: the client's creation, an order update, a profile received; never while an order is open, and never for a study participant | Nightly job |
 | A client the tailor removed (`deleted_at`) | Until it has no order | Nightly job |
 | Directory code nobody measured with (D27) | 30 days | Nightly job |
 | Profile the client asked to delete | At once, unless an open or collected order uses it | API, at the request |

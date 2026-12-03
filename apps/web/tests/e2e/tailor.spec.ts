@@ -46,7 +46,13 @@ async function uploadAs(page: Page, code: string, secret: string, version = 1) {
   );
   return page.evaluate(
     async ({ template, code, secret, version }) => {
-      const { client_id: _c, received_at: _r, server_checks: _s, ...rest } = template;
+      const {
+        client_id: _c,
+        received_at: _r,
+        server_checks: _s,
+        source: _source,
+        ...rest
+      } = template;
       const id = crypto.randomUUID();
       const body = {
         ...rest,
@@ -110,6 +116,26 @@ test('a client page leads to a profile', async ({ page }) => {
   await expect(page.getByText(en.site_chest).first()).toBeVisible();
   await clean(page);
   await shot(page, '04a-profile');
+});
+
+test("a tailor enters tape measurements by hand, with the client's agreement (D58)", async ({
+  page,
+}) => {
+  await signIn(page);
+  await go(page, `/t/clients/${clientOf('AB1001').client_id}`);
+  await page.getByRole('button', { name: tx.enterMeasurements }).click();
+  await page.getByLabel(`${en.site_stature} (cm)`).fill('168');
+  await page.getByLabel(`${en.site_chest} (cm)`).fill('94');
+  await page.getByRole('button', { name: tx.enterSave }).click();
+  await expect(page.getByText(tx.enterConsentNeeded)).toBeVisible();
+  await clean(page);
+  await page.getByText(tx.enterConsent).click();
+  await page.getByRole('button', { name: tx.enterSave }).click();
+  await expect(page).toHaveURL(/\/profiles\//);
+  await expect(page.getByTestId('entered-by-hand')).toContainText(tx.sourceTailorEntry);
+  await expect(page.getByText(tx.methodManual).first()).toBeVisible();
+  await expect(page.getByText(tx.captureChecks)).toHaveCount(0);
+  await clean(page);
 });
 
 test('resolve a conflict', async ({ page }) => {

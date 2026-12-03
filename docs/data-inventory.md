@@ -27,9 +27,9 @@ No binary columns exist and the API accepts JSON only; a privacy guard refuses i
 | `user_account` | Email, password hash (Argon2), role, status, last sign-in | Staff sign-in (tailors, admin, measurers) |
 | `tailor` | Business name, phone (E.164), area, optional directory listing text | The tailor's account and directory listing |
 | `client` | Client code (pseudonym), optional display name and height typed by the tailor, sex, clothing fit, hash of the phone's secret | The tailor's client record. No phone, email or address is stored for clients |
-| `consent` | Version, language, scope, given and withdrawn time, source (`app` or `study_paper`) | Proof of consent and of withdrawal |
+| `consent` | Version, language, scope, given and withdrawn time, source (`app`, `study_paper`, or `tailor` when a tailor confirmed the client agreed to measurements keyed in by hand, D58; the audit log names the tailor) | Proof of consent and of withdrawal |
 | `capture_session` | Device model, OS, browser, capture facts and checks; for study sets, participant link, set number, lighting, distance, observed fit, lux | Quality control and the validation study |
-| `measurement_profile`, `measurement`, `measurement_derivation`, `server_check`, `conflict` | Pseudonymous body measurements and the numeric shape data they come from (landmarks, silhouette profiles, marker corners) | Orders, re-derivation, the study |
+| `measurement_profile`, `measurement`, `measurement_derivation`, `server_check`, `conflict` | Pseudonymous body measurements and the numeric shape data they come from (landmarks, silhouette profiles, marker corners). A profile keyed in by hand (D58, `source` client_entry or tailor_entry) holds the numbers only, with no shape data, and is never study data | Orders, re-derivation (captures only), the study (captures only) |
 | `order`, `order_item`, `order_status_history` | Garment, sizes, due date, free-text notes | The tailor's work |
 | `spec_sheet`, `sheet_share` | Whether the name was included, file hashes, how it was shared | Sheets and their share log |
 | `deletion_request`, `deleted_profile` | Hash of the client code, reason, status; profile ids already deleted | Carrying out deletions; stopping a queue from bringing a profile back |

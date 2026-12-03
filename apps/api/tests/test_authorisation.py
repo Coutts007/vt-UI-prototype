@@ -99,6 +99,8 @@ SCHEMA_PAIRS = {
     "removeUnusedDirectoryClients": (None, "DirectoryClientsRemoved"),
     "getCurrentRules": (None, "RulesArtifact"),
     "syncProfile": ("MeasurementProfilePayload", "ProfileAccepted"),
+    "syncManualProfile": ("ManualProfilePayload", "ManualValue"),
+    "enterClientProfile": ("TailorManualEntry", "MeasurementProfile"),
     "requestDeletion": ("DeletionRequestInput", "DeletionRequestReceipt"),
     "requestDataAccess": ("AccessRequestInput", "ClientDataExport"),
     "listClients": (None, "ClientPage"),

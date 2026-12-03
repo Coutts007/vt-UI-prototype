@@ -41,7 +41,10 @@ export const MeasurementSummary: React.FC<{ profile: LocalProfile }> = ({ profil
   const rows = ORDER.map((code) => profile.measurements.find((m) => m.site_code === code)).filter(
     (m): m is NonNullable<typeof m> => Boolean(m),
   );
-  const flagged = rows.filter((m) => m.confidence_flag !== 'pass');
+  // A typed-in profile (D58) is all "typed in"; the note says so once, so only blanks are listed.
+  const flagged = rows.filter(
+    (m) => m.confidence_flag !== 'pass' && !(profile.entered && m.flag_reasons.includes('self_reported')),
+  );
   const selected = site ? profile.measurements.find((m) => m.site_code === site) : null;
   const stature = profile.measurements.find((m) => m.site_code === 'stature');
   const entered = profile.covariates.height_mm_entered;
@@ -50,6 +53,7 @@ export const MeasurementSummary: React.FC<{ profile: LocalProfile }> = ({ profil
 
   return (
     <div className="flex flex-col gap-5">
+      {!profile.entered && (
       <p data-testid="height-line" className="flex items-center gap-2 p-3 rounded-xl bg-white border border-[var(--vt-line)] text-sm">
         <span>
           {t('statureEnteredVsEst', {
@@ -63,6 +67,7 @@ export const MeasurementSummary: React.FC<{ profile: LocalProfile }> = ({ profil
           <CheckCircle2 aria-label={t('flagPass')} className="w-4 h-4 text-emerald-700 shrink-0" />
         )}
       </p>
+      )}
 
       {flagged.length > 0 && (
         <ul data-testid="flag-strip" className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-950 space-y-1">

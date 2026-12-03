@@ -34,6 +34,7 @@ def one_of(column: str, *values: str, name: str | None = None) -> CheckConstrain
     return CheckConstraint(f"{column} IN ({allowed})", name=name or f"{column}_allowed")
 
 
+PROFILE_SOURCES = ("capture", "client_entry", "tailor_entry")
 SITES = ("stature", "shoulder", "chest", "waist", "hip", "sleeve", "outleg", "inleg", "neck")
 GARMENTS = ("shirt", "dress", "trousers", "suit_jacket", "skirt", "other")
 ORDER_STATUSES = ("new", "cutting", "fitting", "ready", "collected")
@@ -161,7 +162,7 @@ class Client(Base):
 
 class Consent(Base):
     __tablename__ = "consent"
-    __table_args__ = (one_of("source", "app", "study_paper"),)
+    __table_args__ = (one_of("source", "app", "study_paper", "tailor"),)
     consent_id: Mapped[uuid.UUID] = pk()
     client_id: Mapped[uuid.UUID] = fk("client.client_id", ondelete="CASCADE")
     consent_version: Mapped[str] = mapped_column(String(20))
@@ -245,6 +246,14 @@ class MeasurementProfile(Base):
     __table_args__ = (
         CheckConstraint("version > 0", name="version_positive"),
         one_of("status", "final", "conflict", "superseded", "deleted"),
+        one_of("source", *PROFILE_SOURCES, name="profile_source_allowed"),
+        CheckConstraint(
+            "(source = 'capture') = (session_id IS NOT NULL AND landmarks_front IS NOT NULL"
+            " AND landmarks_side IS NOT NULL AND rules_version IS NOT NULL)"
+            " AND (source = 'capture' OR (session_id IS NULL AND landmarks_front IS NULL"
+            " AND landmarks_side IS NULL AND rules_version IS NULL))",
+            name="capture_fields_match_source",
+        ),
         Index(
             "uq_profile_final_version",
             "client_id",
@@ -265,19 +274,21 @@ class MeasurementProfile(Base):
     )
     profile_id: Mapped[uuid.UUID] = pk()
     client_id: Mapped[uuid.UUID] = fk("client.client_id", ondelete="CASCADE")
-    session_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("capture_session.session_id"), unique=True
+    session_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("capture_session.session_id"), unique=True, nullable=True
     )
+    # D58: capture, or keyed in by hand by the client or the tailor. Only capture is study data.
+    source: Mapped[str] = mapped_column(String(12), server_default="capture", default="capture")
     version: Mapped[int] = mapped_column(Integer)
     captured_at: Mapped[datetime] = stamp(nullable=False)
     status: Mapped[str] = mapped_column(String(10))
-    landmarks_front: Mapped[Any] = mapped_column(JSONB)
-    landmarks_side: Mapped[Any] = mapped_column(JSONB)
+    landmarks_front: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    landmarks_side: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     marker_front: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     marker_side: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
     silhouette_front: Mapped[Any | None] = mapped_column(JSONB)
     silhouette_side: Mapped[Any | None] = mapped_column(JSONB)
-    rules_version: Mapped[str] = mapped_column(String(40))
+    rules_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
     covariates: Mapped[dict[str, Any]] = mapped_column(JSONB)
     payload_sha256: Mapped[str] = mapped_column(String(64))
     received_at: Mapped[datetime] = now()
@@ -289,7 +300,7 @@ class Measurement(Base):
     __table_args__ = (
         UniqueConstraint("profile_id", "site_code"),
         one_of("site_code", *SITES),
-        one_of("method", "auto", "override"),
+        one_of("method", "auto", "override", "manual"),
         one_of("confidence_flag", "pass", "check", "fail"),
         CheckConstraint("value_mm IS NOT NULL OR confidence_flag = 'fail'", name="value_or_fail"),
     )

@@ -99,10 +99,9 @@ def _consent_for(captured_at: datetime, consents: Sequence[Consent]) -> Consent:
 async def profile_json(
     session: AsyncSession, client: Client, row: MeasurementProfile, consents: Sequence[Consent]
 ) -> dict[str, Any]:
-    capture = await session.get(CaptureSession, row.session_id)
-    assert capture is not None
+    capture = await session.get(CaptureSession, row.session_id) if row.session_id else None
     code = None
-    if capture.participant_id:
+    if capture is not None and capture.participant_id:
         code = await session.scalar(
             select(Participant.participant_code).where(
                 Participant.participant_id == capture.participant_id
@@ -121,10 +120,11 @@ async def profile_json(
         "captured_at": row.captured_at.isoformat(),
         "received_at": row.received_at.isoformat(),
         "status": row.status,
+        "source": row.source,
         "rules_version": row.rules_version,
         "covariates": row.covariates,
         "consent": consent_json(_consent_for(row.captured_at, consents)),
-        "session": _session_json(capture, code),
+        "session": _session_json(capture, code) if capture is not None else None,
         "landmarks_front": row.landmarks_front,
         "landmarks_side": row.landmarks_side,
         "marker_front": row.marker_front,

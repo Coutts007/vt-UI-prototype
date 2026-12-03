@@ -6,8 +6,24 @@ type Payload = components['schemas']['MeasurementProfilePayload'];
 export type ConsentRecord = components['schemas']['ConsentRecord'];
 export type SyncStatus = 'pending' | 'synced' | 'conflict' | 'rejected';
 
+type Measurement = components['schemas']['Measurement'];
+
+/**
+ * Measurements the client keyed in by hand (D58). The rows keep the capture's shape, so every
+ * screen reads them the same way; sync sends them as `values` to POST /profiles/manual.
+ */
+export interface EnteredPayload extends Omit<components['schemas']['ManualProfilePayload'], 'values'> {
+  entered: true;
+  status: 'final';
+  measurements: Measurement[];
+}
+type CapturePayload = Payload & { entered?: undefined };
+
 /** The contract payload plus what only the phone knows (D32). */
-export interface LocalProfile extends Payload {
+export type LocalProfile = (CapturePayload | EnteredPayload) & LocalFields;
+export type CapturedProfile = CapturePayload & LocalFields;
+
+interface LocalFields {
   sync_status: SyncStatus;
   /** The server refused it three times, so the client is told to contact their tailor. */
   needs_help?: boolean;

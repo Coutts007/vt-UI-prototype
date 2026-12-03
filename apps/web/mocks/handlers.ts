@@ -221,6 +221,27 @@ export function createHandlers(options: MockOptions = {}) {
     }
   };
 
+  /** D58: the rows the server stores for typed-in values. */
+  const enteredRows = (values: Row[], flag: 'pass' | 'check') => ({
+    status: 'final',
+    session: null,
+    rules_version: null,
+    landmarks_front: null,
+    landmarks_side: null,
+    marker_front: null,
+    marker_side: null,
+    silhouette_front: null,
+    silhouette_side: null,
+    measurements: values.map((v: Row) => ({
+      site_code: v.site_code,
+      value_mm: v.value_mm,
+      method: 'manual',
+      confidence_flag: v.value_mm === null ? 'fail' : flag,
+      flag_reasons:
+        v.value_mm === null ? ['not_entered'] : flag === 'check' ? ['self_reported'] : [],
+    })),
+  });
+
   function route(
     method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     path: string,
@@ -267,6 +288,144 @@ export function createHandlers(options: MockOptions = {}) {
   const created = (row: Row, status = 201) => HttpResponse.json(row, { status });
   const staff = ['tailor', 'admin'];
   const all = ['tailor', 'admin', 'measurer'];
+
+  const syncProfile: Handler = ({ body, request }) => {
+    if (request.headers.get('Idempotency-Key') !== body.profile_id)
+      return problem('validation_failed');
+    if (JSON.stringify(body).includes('data:image')) return problem('image_content_rejected');
+    const client = clientByCode(body.client_code);
+    if (!client) return problem('code_not_found');
+    const secret = request.headers.get('X-Client-Secret');
+    const held = db.clientSecrets[client.client_code];
+    if (held ? secret !== held : !WELL_FORMED_SECRET.test(secret ?? ''))
+      return problem('client_secret_refused');
+    const claim = () => {
+      db.clientSecrets[client.client_code] = secret!;
+    };
+    const round = roundOf(client);
+    const rowsThisRound = () =>
+      db.profiles.filter(
+        (p) =>
+          p.client_id === client.client_id && rowRound(p) === round && p.source !== 'tailor_entry',
+      );
+    const replay = profileById(body.profile_id);
+    const text = JSON.stringify(body);
+    if (
+      replay &&
+      replay.client_id === client.client_id &&
+      db.profileBodies[body.profile_id] === text
+    ) {
+      // As on the server: a replay proves only its own row (D45).
+      if (!held && rowRound(replay) === round && rowsThisRound().length === 1) claim();
+      return created({
+        profile_id: replay.profile_id,
+        version: replay.version,
+        server_checks: replay.server_checks,
+      });
+    }
+    // As on the server: data in this round is never claimed by an upload (D45).
+    if (!held && rowsThisRound().length) return problem('client_secret_refused');
+    const reused = () =>
+      problem('validation_failed', {
+        errors: [{ field: 'profile_id', code: 'profile_id_reused' }],
+      });
+    const deletedFrom = db.deletedProfiles[body.profile_id];
+    if (deletedFrom && deletedFrom !== client.client_id) return reused();
+    if (deletedFrom) return problem('profile_deleted');
+    if (replay) return reused();
+    if (body.source !== 'client_entry' && body.measurements?.some((m: Row) => m.method !== 'auto'))
+      return problem('validation_failed', {
+        errors: [{ field: 'measurements', code: 'not_auto' }],
+      });
+    const profiles = [
+      body.silhouette_front?.half_width_mm,
+      body.silhouette_front?.centre_x_px,
+      body.silhouette_side?.half_depth_mm,
+      body.silhouette_side?.anterior_mm,
+    ];
+    const exactTenth = (v: number | null) => v === null || Number(v.toFixed(1)) === v;
+    if (profiles.some((list) => list && !list.every(exactTenth)))
+      return problem('validation_failed', {
+        errors: [{ field: 'silhouette', code: 'value_error' }],
+      });
+    const sending = request.headers.get('X-App-Version') ?? body.session?.app_version ?? '';
+    if (olderVersion(sending, db.settings.min_app_version)) return problem('stale_app_version');
+    if (
+      !body.consent?.scope?.includes('measure') ||
+      body.consent?.withdrawn_at ||
+      db.withdrawals.some((w) => w.client_id === client.client_id && w.withdrawn_at)
+    )
+      return problem('consent_missing');
+    if (body.session && db.profiles.some((p) => p.session?.session_id === body.session.session_id))
+      return problem('validation_failed', {
+        errors: [{ field: 'session.session_id', code: 'session_id_reused' }],
+      });
+    if (
+      body.source === 'client_entry' &&
+      db.participants.some((p) => p.client_code === client.client_code)
+    )
+      return problem('validation_failed', {
+        errors: [{ field: 'client_code', code: 'study_not_allowed' }],
+      });
+    const hourAgo = Date.now() - 3_600_000;
+    const recent = (db.codeUploads[client.client_code] ?? []).filter((at) => at > hourAgo);
+    if (recent.length >= CODE_LIMIT) return problem('rate_limited');
+    db.codeUploads[client.client_code] = [...recent, Date.now()];
+    claim();
+    db.profileBodies[body.profile_id] = text;
+    db.profileRounds[body.profile_id] = round;
+    if (
+      !db.consentRecords.some(
+        (c) => c.client_id === client.client_id && c.given_at === body.consent?.given_at,
+      )
+    )
+      db.consentRecords.push({ client_id: client.client_id, ...body.consent });
+    const versions = db.profiles
+      .filter((p) => p.client_id === client.client_id && p.status === 'final')
+      .map((p) => p.version);
+    const max = versions.length ? Math.max(...versions) : 0;
+    const stored = {
+      ...body,
+      source: body.source ?? 'capture',
+      client_id: client.client_id,
+      received_at: new Date().toISOString(),
+      server_checks: [],
+    };
+    audit(db, null, 'profile_ingest', 'profile', body.profile_id, 'Synced');
+    if (body.version <= max) {
+      const server = db.profiles.find(
+        (p) => p.client_id === client.client_id && p.version === max && p.status === 'final',
+      )!;
+      stored.status = 'conflict';
+      db.profiles.push(stored);
+      const conflictId = newId();
+      const side = (p: Row) => ({
+        profile_id: p.profile_id,
+        version: p.version,
+        captured_at: p.captured_at,
+        measurements: p.measurements,
+      });
+      db.conflicts.push({
+        conflict_id: conflictId,
+        client_id: client.client_id,
+        client_code: client.client_code,
+        server_profile: side(server),
+        incoming_profile: side(stored),
+        created_at: new Date().toISOString(),
+        resolved_at: null,
+        resolution: null,
+      });
+      // An earlier round is the tailor's to settle, so this phone learns nothing of it.
+      if (rowRound(server) !== roundOf(client))
+        return created({ profile_id: body.profile_id, version: body.version, server_checks: [] });
+      return problem('profile_version_conflict', {
+        server_version: max,
+        conflict_id: conflictId,
+      });
+    }
+    db.profiles.push(stored);
+    return created({ profile_id: body.profile_id, version: body.version, server_checks: [] });
+  };
 
   return [
     route('get', '/health', null, () => ({ status: 'ok' })),
@@ -355,131 +514,15 @@ export function createHandlers(options: MockOptions = {}) {
         tailor_business_name: hit.tailor.business_name,
       });
     }),
-    route('post', '/profiles', null, ({ body, request }) => {
-      if (request.headers.get('Idempotency-Key') !== body.profile_id)
-        return problem('validation_failed');
-      if (JSON.stringify(body).includes('data:image')) return problem('image_content_rejected');
-      const client = clientByCode(body.client_code);
-      if (!client) return problem('code_not_found');
-      const secret = request.headers.get('X-Client-Secret');
-      const held = db.clientSecrets[client.client_code];
-      if (held ? secret !== held : !WELL_FORMED_SECRET.test(secret ?? ''))
-        return problem('client_secret_refused');
-      const claim = () => {
-        db.clientSecrets[client.client_code] = secret!;
-      };
-      const round = roundOf(client);
-      const rowsThisRound = () =>
-        db.profiles.filter((p) => p.client_id === client.client_id && rowRound(p) === round);
-      const replay = profileById(body.profile_id);
-      const text = JSON.stringify(body);
-      if (
-        replay &&
-        replay.client_id === client.client_id &&
-        db.profileBodies[body.profile_id] === text
-      ) {
-        // As on the server: a replay proves only its own row (D45).
-        if (!held && rowRound(replay) === round && rowsThisRound().length === 1) claim();
-        return created({
-          profile_id: replay.profile_id,
-          version: replay.version,
-          server_checks: replay.server_checks,
-        });
-      }
-      // As on the server: data in this round is never claimed by an upload (D45).
-      if (!held && rowsThisRound().length) return problem('client_secret_refused');
-      const reused = () =>
-        problem('validation_failed', {
-          errors: [{ field: 'profile_id', code: 'profile_id_reused' }],
-        });
-      const deletedFrom = db.deletedProfiles[body.profile_id];
-      if (deletedFrom && deletedFrom !== client.client_id) return reused();
-      if (deletedFrom) return problem('profile_deleted');
-      if (replay) return reused();
-      if (body.measurements?.some((m: Row) => m.method !== 'auto'))
-        return problem('validation_failed', {
-          errors: [{ field: 'measurements', code: 'not_auto' }],
-        });
-      const profiles = [
-        body.silhouette_front?.half_width_mm,
-        body.silhouette_front?.centre_x_px,
-        body.silhouette_side?.half_depth_mm,
-        body.silhouette_side?.anterior_mm,
-      ];
-      const exactTenth = (v: number | null) => v === null || Number(v.toFixed(1)) === v;
-      if (profiles.some((list) => list && !list.every(exactTenth)))
-        return problem('validation_failed', {
-          errors: [{ field: 'silhouette', code: 'value_error' }],
-        });
-      const sending = request.headers.get('X-App-Version') ?? body.session?.app_version ?? '';
-      if (olderVersion(sending, db.settings.min_app_version)) return problem('stale_app_version');
-      if (
-        !body.consent?.scope?.includes('measure') ||
-        body.consent?.withdrawn_at ||
-        db.withdrawals.some((w) => w.client_id === client.client_id && w.withdrawn_at)
-      )
-        return problem('consent_missing');
-      if (db.profiles.some((p) => p.session?.session_id === body.session?.session_id))
-        return problem('validation_failed', {
-          errors: [{ field: 'session.session_id', code: 'session_id_reused' }],
-        });
-      const hourAgo = Date.now() - 3_600_000;
-      const recent = (db.codeUploads[client.client_code] ?? []).filter((at) => at > hourAgo);
-      if (recent.length >= CODE_LIMIT) return problem('rate_limited');
-      db.codeUploads[client.client_code] = [...recent, Date.now()];
-      claim();
-      db.profileBodies[body.profile_id] = text;
-      db.profileRounds[body.profile_id] = round;
-      if (
-        !db.consentRecords.some(
-          (c) => c.client_id === client.client_id && c.given_at === body.consent?.given_at,
-        )
-      )
-        db.consentRecords.push({ client_id: client.client_id, ...body.consent });
-      const versions = db.profiles
-        .filter((p) => p.client_id === client.client_id && p.status === 'final')
-        .map((p) => p.version);
-      const max = versions.length ? Math.max(...versions) : 0;
-      const stored = {
-        ...body,
-        client_id: client.client_id,
-        received_at: new Date().toISOString(),
-        server_checks: [],
-      };
-      audit(db, null, 'profile_ingest', 'profile', body.profile_id, 'Synced');
-      if (body.version <= max) {
-        const server = db.profiles.find(
-          (p) => p.client_id === client.client_id && p.version === max && p.status === 'final',
-        )!;
-        stored.status = 'conflict';
-        db.profiles.push(stored);
-        const conflictId = newId();
-        const side = (p: Row) => ({
-          profile_id: p.profile_id,
-          version: p.version,
-          captured_at: p.captured_at,
-          measurements: p.measurements,
-        });
-        db.conflicts.push({
-          conflict_id: conflictId,
-          client_id: client.client_id,
-          client_code: client.client_code,
-          server_profile: side(server),
-          incoming_profile: side(stored),
-          created_at: new Date().toISOString(),
-          resolved_at: null,
-          resolution: null,
-        });
-        // An earlier round is the tailor's to settle, so this phone learns nothing of it.
-        if (rowRound(server) !== roundOf(client))
-          return created({ profile_id: body.profile_id, version: body.version, server_checks: [] });
-        return problem('profile_version_conflict', {
-          server_version: max,
-          conflict_id: conflictId,
-        });
-      }
-      db.profiles.push(stored);
-      return created({ profile_id: body.profile_id, version: body.version, server_checks: [] });
+    route('post', '/profiles', null, syncProfile),
+    // D58: stored like a capture, with no capture; the server sets the method and the flags.
+    route('post', '/profiles/manual', null, (context) => {
+      const { values, ...rest } = context.body;
+      if (!Array.isArray(values) || values.length !== 9) return problem('validation_failed');
+      return syncProfile({
+        ...context,
+        body: { ...rest, ...enteredRows(values, 'check'), source: 'client_entry' },
+      });
     }),
     route('post', '/deletion-requests', null, ({ body, request: incoming }) => {
       const client = clientByCode(body.client_code);
@@ -747,6 +790,7 @@ export function createHandlers(options: MockOptions = {}) {
         height_mm: body.height_mm ?? null,
         created_at: new Date().toISOString(),
         deletion_requested: false,
+        source: 'tailor',
       };
       db.clients.push(client);
       audit(db, user, 'code_issue', 'client', client.client_id, 'Issued a client code');
@@ -807,11 +851,68 @@ export function createHandlers(options: MockOptions = {}) {
           version: p.version,
           captured_at: p.captured_at,
           status: p.status,
-          capture_mode: p.session.capture_mode,
+          source: p.source ?? 'capture',
+          capture_mode: p.session?.capture_mode ?? null,
           claim_round: rowRound(p),
           flag_counts: flagCounts(p),
           server_check_count: p.server_checks.length,
         }));
+    }),
+    route('post', '/clients/:client_id/profiles/manual', ['tailor'], ({ user, params, body }) => {
+      const client = clientById(params.client_id);
+      if (!client) return problem('not_found');
+      if (!ownsClient(user!, client)) return problem('forbidden');
+      if (
+        body?.consent_confirmed !== true ||
+        !Array.isArray(body.values) ||
+        body.values.length !== 9
+      )
+        return problem('validation_failed');
+      const replay = profileById(body.profile_id);
+      if (replay)
+        return replay.source === 'tailor_entry'
+          ? created({ profile_id: replay.profile_id, version: replay.version, server_checks: [] })
+          : problem('validation_failed', {
+              errors: [{ field: 'profile_id', code: 'profile_id_reused' }],
+            });
+      if (db.withdrawals.some((w) => w.client_id === client.client_id && w.withdrawn_at))
+        return problem('consent_missing');
+      if (db.participants.some((p) => p.client_code === client.client_code))
+        return problem('validation_failed', {
+          errors: [{ field: 'client_code', code: 'study_not_allowed' }],
+        });
+      const mine = db.profiles.filter((p) => p.client_id === client.client_id);
+      const version = Math.max(0, ...mine.map((p) => p.version)) + 1;
+      const now = new Date().toISOString();
+      const stature = body.values.find((v: Row) => v.site_code === 'stature')?.value_mm;
+      const consent = {
+        consent_version: db.settings.consent_version ?? '1.0',
+        language: user!.locale ?? 'en',
+        scope: ['measure', 'measurements_only'],
+        given_at: now,
+      };
+      db.consentRecords.push({ client_id: client.client_id, ...consent });
+      db.profileRounds[body.profile_id] = roundOf(client);
+      db.profiles.push({
+        profile_id: body.profile_id,
+        client_id: client.client_id,
+        client_code: client.client_code,
+        version,
+        captured_at: now,
+        received_at: now,
+        source: 'tailor_entry',
+        covariates: {
+          height_mm_entered: stature,
+          sex: ['female', 'male'].includes(client.sex) ? client.sex : 'unspecified',
+          clothing_fit: client.clothing_fit === 'loose' ? 'loose' : 'fitted',
+          code_verified: true,
+        },
+        consent,
+        ...enteredRows(body.values, 'pass'),
+        server_checks: [],
+      });
+      audit(db, user, 'profile_ingest', 'profile', body.profile_id, 'Entered by hand');
+      return created({ profile_id: body.profile_id, version, server_checks: [] });
     }),
     route('get', '/clients/:client_id/claim', ['tailor'], ({ user, params }) => {
       const client = clientById(params.client_id);
@@ -1194,6 +1295,7 @@ export function createHandlers(options: MockOptions = {}) {
     route('get', '/admin/capture-stats', ['admin'], () => {
       const groups = new Map<string, (typeof db.profiles)[number]['session'][]>();
       for (const p of db.profiles) {
+        if (!p.session) continue;
         const key = `${p.session.capture_mode}|${p.session.camera_facing}|${p.session.guidance_mode}`;
         groups.set(key, [...(groups.get(key) ?? []), p.session]);
       }

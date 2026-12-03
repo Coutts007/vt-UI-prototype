@@ -36,7 +36,7 @@ export const ConsentView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const agree = async () => {
+  const agree = async (next: '/check' | '/manual' = '/check') => {
     if (!allAgreed) return;
     // Consent must be on disk first: a reload straight after would otherwise ask for it again.
     await vtStorage.saveDraft({
@@ -48,7 +48,7 @@ export const ConsentView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
         given_at: new Date().toISOString(),
       },
     });
-    onNavigate('/check');
+    onNavigate(next);
   };
 
   return (
@@ -80,10 +80,13 @@ export const ConsentView: React.FC<{ onNavigate: (path: string) => void }> = ({ 
       </div>
       <p className="text-sm text-[var(--vt-ink-muted)]">{t('consentVersionLabel')}</p>
       <div className="flex flex-col gap-3">
-        <Button onClick={agree} disabled={!allAgreed} size="xl" icon={<Camera aria-hidden="true" className="w-5 h-5" />} className="w-full">
+        <Button onClick={() => void agree()} disabled={!allAgreed} size="xl" icon={<Camera aria-hidden="true" className="w-5 h-5" />} className="w-full">
           {t('openCamera')}
         </Button>
         {!allAgreed && <p className="text-sm text-center">{t('consentError')}</p>}
+        <Button variant="outline" onClick={() => void agree('/manual')} disabled={!allAgreed} className="w-full">
+          {t('enterMyMeasurements')}
+        </Button>
         <Button variant="text" onClick={() => onNavigate('/declined')} className="w-full">
           {t('iDoNotAgree')}
         </Button>

@@ -498,6 +498,10 @@ export const sw: Record<TranslationKey, string> = {
   reasonLong_marker_weak: 'mraba mweusi ulikuwa vigumu kusoma.',
   reason_marker_weak: 'Karatasi vigumu kusoma',
   reason_scale_from_height: 'Imekadiriwa kwa urefu uliowekwa',
+  enterMyMeasurements: 'Tayari nina vipimo vyangu',
+  enteredByHandNote: 'Uliandika hivi mwenyewe. Fundi wako atavikagua wakati wa kujaribisha.',
+  reason_self_reported: 'Imeandikwa kwa mkono',
+  reason_not_entered: 'Haijawekwa',
   reasonLong_waist_level_mismatch: 'kimo cha kiuno kilitofautiana kati ya mionekano miwili.',
   reason_waist_level_mismatch: 'Kimo cha kiuno kinatofautiana',
   reasonLong_chest_level_mismatch: 'kimo cha kifua kilitofautiana kati ya mionekano miwili.',
@@ -505,5 +509,7 @@ export const sw: Record<TranslationKey, string> = {
   reasonLong_view_failed: 'mwonekano mmoja haukuweza kutumika.',
   reason_view_failed: 'Mwonekano haufai',
   reasonLong_free_arm_unknown: 'hatukuweza kujua mkono upi ulikuwa huru.',
+  reasonLong_self_reported: 'uliandika hiki mwenyewe.',
+  reasonLong_not_entered: 'uliacha hiki wazi, kwa hiyo fundi wako atakipima.',
   reason_free_arm_unknown: 'Mkono huru haujulikani',
 };

@@ -152,7 +152,7 @@ async def request_deletion(
         .execution_options(synchronize_session=False)
     )
     rows = removed.all()
-    sessions = [row.session_id for row in rows]
+    sessions = [row.session_id for row in rows if row.session_id is not None]
     if rows:
         session.add_all(
             [DeletedProfile(profile_id=row.profile_id, client_id=client.client_id) for row in rows]
@@ -212,7 +212,7 @@ async def request_deletion(
         detail={
             "reason": body.reason,
             "status": status,
-            "deleted": len(sessions),
+            "deleted": len(rows),
             "retained": retained or 0,
             "earlier": earlier or 0,
             # What the tailor's claim review must show: a deletion that wiped what they typed (D45).

@@ -2587,6 +2587,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "superseded",
    "version": 1
   },
@@ -3626,6 +3627,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 2
   },
@@ -4665,6 +4667,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -5696,6 +5699,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -6743,6 +6747,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -7778,6 +7783,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -8807,6 +8813,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 3
   },
@@ -9836,6 +9843,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "conflict",
    "version": 3
   },
@@ -10873,6 +10881,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -11910,6 +11919,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -12947,6 +12957,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   },
@@ -13984,6 +13995,7 @@
     "mask_top_px": 200.0,
     "samples": 101
    },
+   "source": "capture",
    "status": "final",
    "version": 1
   }

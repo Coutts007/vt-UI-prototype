@@ -110,6 +110,16 @@ if (directory.length) {
   console.log(`directory screen JS, on demand: ${(total(own) / KB).toFixed(1)} KB gzip`);
 }
 
+// Manual entry (D58) loads only when a client chooses to type measurements in, so it has its own
+// line, like the directory. Owner decision 2026-12-03.
+const manual = files.filter((f) => /^ManualEntryView-.*\.js$/.test(f));
+if (!manual.length) failures.push('no chunk found for ManualEntryView');
+const manualOwn = [...closure(manual)].filter((f) => !client.has(f));
+console.log(
+  `manual entry screen JS, on demand: ${(total(manualOwn) / KB).toFixed(1)} KB gzip (limit 10 KB)`,
+);
+if (total(manualOwn) > 10 * KB) failures.push('manual entry screen JS is over budget');
+
 // Main-thread capture code loads on demand from /setup and capture, so the closure above misses it.
 // Every client who measures downloads it, so it is added to the flow here, not hidden (D37).
 // Workers and models are outside the budget by spec 18 and are only listed.

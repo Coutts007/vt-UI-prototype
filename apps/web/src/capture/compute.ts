@@ -1,7 +1,7 @@
 // Turns the two captured views into a profile, using the module the server re-runs (make parity).
 import { APP_VERSION } from '../appVersion';
 import rulesFile from '../../../../packages/rules/rules-0.1-uncalibrated.json';
-import type { ClientDraftSettings, LocalProfile } from '../db/storage';
+import type { CapturedProfile, ClientDraftSettings } from '../db/storage';
 import { clearerArm, correctedScale, derive, heightScale, Rules, SITES } from '../measure/derive';
 import { frontProfile, sideProfile } from '../measure/silhouette';
 import type { SilhouetteFront, SilhouetteSide } from '../vision/types';
@@ -41,7 +41,7 @@ export function buildProfile(
   session: CaptureSession,
   draft: ClientDraftSettings,
   processingMs: number,
-): LocalProfile {
+): CapturedProfile {
   const { front, side } = session.views;
   if (!front || !side || !draft.client_code || !draft.height_mm || !draft.consent) {
     throw new Error('capture_incomplete');
@@ -135,7 +135,7 @@ export function buildProfile(
         ...(row.a_mm !== null && row.a_mm <= 400 && { half_width_mm: row.a_mm }),
         ...(row.b_mm !== null && row.b_mm <= 400 && { half_depth_mm: row.b_mm }),
       };
-    }) as LocalProfile['measurements'],
+    }) as CapturedProfile['measurements'],
   };
 }
 

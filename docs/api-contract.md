@@ -42,6 +42,7 @@ The tailor directory (D27) is behind the web switch `VITE_FEATURE_DIRECTORY` and
 | Endpoint | What it does |
 |---|---|
 | `POST /profiles` | Sends a saved profile from the phone: numbers, body outlines as number lists, consent and capture details. Sending the same one twice is safe. The phone's secret for the code goes in a header: the first accepted upload claims a code that holds no profiles, and later ones need the same secret. A code that holds profiles can be claimed only by an exact replay of a stored body (D45). A deleted profile cannot come back. If the server already holds the same or a higher version number, the profile is kept as a conflict for the tailor to resolve. Audited |
+| `POST /profiles/manual` | Sends measurements a client keyed in by hand instead of the camera (D58): the nine sites, any blank but height, with details and consent. Same secret, replay, version and conflict rules as `POST /profiles`. Stored as `client_entry`, every entered site flagged check (`self_reported`), a blank one fail (`not_entered`). Never study data: a code enrolled in the study is refused. Audited |
 | `POST /deletion-requests` | Asks to delete a client's data or withdraw consent. The phone proves ownership with its secret for the code (D45). On an unclaimed code with no profiles it replies done, and nothing changes. Unused profiles go first. A profile used by an order stays until 30 days after that order is collected (D10). Audited |
 | `POST /data-requests/access` | Gives the client a copy of their stored data, with the same secret. Audited |
 
@@ -72,6 +73,7 @@ The tailor directory (D27) is behind the web switch `VITE_FEATURE_DIRECTORY` and
 | `POST /clients/{client_id}/claim/free` | Frees the code so a client on a new phone can claim it. The next phone can read and delete only what it uploads itself. Nothing stored changes. |
 | `POST /clients/{client_id}/claim/review` | On a freed code, does only what the tailor names: supersede profiles, clear withdrawals, close deletion requests. Never automatic. |
 | `GET /clients/{client_id}/profiles` | Lists a client's profiles, newest first |
+| `POST /clients/{client_id}/profiles/manual` | The tailor stores measurements taken by hand (D58) as the client's newest profile, `tailor_entry`, entered sites pass and blank ones fail. The tailor must confirm the client agreed; that is kept as a consent with source `tailor`. Refused for a study participant or a withdrawn client. Audited |
 | `GET /profiles/{profile_id}` | Reads one full profile. Every view is audited |
 | `GET /conflicts` | Lists cases where a phone sent a different version from the one stored, showing both |
 | `POST /conflicts/{conflict_id}/resolve` | The tailor picks which version to keep. Audited |

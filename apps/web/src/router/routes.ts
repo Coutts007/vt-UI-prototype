@@ -28,6 +28,7 @@ export const ROUTES: RouteDef[] = [
   { pattern: '/help', area: 'client' },
   { pattern: '/privacy', area: 'client' },
   { pattern: '/declined', area: 'client' },
+  { pattern: '/manual', area: 'client' },
   { pattern: '/login', area: 'auth' },
   { pattern: '/register', area: 'auth' },
   { pattern: '/register/pending', area: 'auth' },

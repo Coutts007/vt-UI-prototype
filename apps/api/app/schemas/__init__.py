@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
     BeforeValidator,
@@ -233,7 +234,10 @@ FlagReason = Literal[
     "view_failed",
     "free_arm_unknown",
     "scale_from_height",
+    "self_reported",
+    "not_entered",
 ]
+ProfileSource = Literal["capture", "client_entry", "tailor_entry"]
 ClothingFit = Literal["fitted", "loose"]
 CheckState = Literal["pass", "fail", "skipped"]
 MmProfile = Annotated[list[Mm | None], Field(min_length=101, max_length=101)]
@@ -379,7 +383,7 @@ class Measurement(Input):
 
     site_code: SiteCode
     value_mm: ValueMm | None
-    method: Literal["auto", "override"]
+    method: Literal["auto", "override", "manual"]
     confidence_flag: Flag
     flag_reasons: Annotated[list[FlagReason], Field(max_length=12)]
     correction_factor: CorrectionFactor = None  # type: ignore[assignment]
@@ -443,6 +447,51 @@ class MeasurementProfilePayload(Input):
         return value
 
 
+class ManualValue(Input):
+    site_code: SiteCode
+    value_mm: ValueMm | None
+
+
+def _nine_entered(value: list[ManualValue]) -> list[ManualValue]:
+    if len({row.site_code for row in value}) != 9:
+        raise ValueError("Each site appears once")
+    stature = next(row.value_mm for row in value if row.site_code == "stature")
+    if stature is None or not 1200 <= stature <= 2200:
+        raise ValueError("Height is needed, from 1200 to 2200 mm")
+    return value
+
+
+ManualValues = Annotated[
+    list[ManualValue], Field(min_length=9, max_length=9), AfterValidator(_nine_entered)
+]
+
+
+class ManualProfilePayload(Input):
+    """Measurements a client keyed in by hand (D58). The server sets the method and the flags."""
+
+    profile_id: uuid.UUID
+    client_code: ClientCode
+    version: Version
+    captured_at: Stamp
+    covariates: Covariates
+    consent: ConsentRecord
+    values: ManualValues
+
+    @field_validator("captured_at")
+    @classmethod
+    def entered_recently(cls, value: datetime) -> datetime:
+        now = datetime.now(UTC)
+        if value > now + MAX_FUTURE or value < now - MAX_AGE:
+            raise ValueError("The entry time is out of range")
+        return value
+
+
+class TailorManualEntry(Input):
+    profile_id: uuid.UUID
+    values: ManualValues
+    consent_confirmed: Literal[True]
+
+
 class ServerCheck(BaseModel):
     kind: str
     severity: Literal["info", "check"]
@@ -479,12 +528,13 @@ class MeasurementProfile(BaseModel):
     captured_at: datetime
     received_at: datetime
     status: Literal["final", "conflict", "superseded", "deleted"]
-    rules_version: str
+    source: ProfileSource
+    rules_version: str | None
     covariates: Covariates
     consent: ConsentRecord
-    session: CaptureSession
-    landmarks_front: list[Landmark]
-    landmarks_side: list[Landmark]
+    session: CaptureSession | None
+    landmarks_front: list[Landmark] | None
+    landmarks_side: list[Landmark] | None
     marker_front: MarkerObs | None
     marker_side: MarkerObs | None
     silhouette_front: SilhouetteFront | None
@@ -566,7 +616,8 @@ class ProfileSummary(BaseModel):
     version: int
     captured_at: datetime
     status: ProfileStatus
-    capture_mode: Literal["self", "assisted"]
+    source: ProfileSource
+    capture_mode: Literal["self", "assisted"] | None
     claim_round: int
     flag_counts: FlagCounts
     server_check_count: int
