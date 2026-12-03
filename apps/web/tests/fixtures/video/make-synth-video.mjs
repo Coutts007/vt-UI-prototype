@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* global Buffer, process, console */
-// Draws a synthetic cartoon figure holding the measuring-sheet marker into a .y4m for Chromium's fake
-// camera. Entirely generated: no photo and no real person. The .y4m is not committed.
+// Draws a synthetic cartoon figure into a .y4m for Chromium's fake camera. Without the sheet (D56) both
+// arms hang clear of the body; with WITH_SHEET one hand holds the marker on the chest (A14). Entirely generated: no photo and no real person. The .y4m is not committed.
 // usage: make-synth-video.mjs <out dir>
 import { mkdirSync, openSync, writeSync, closeSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,8 @@ import { join } from 'node:path';
 const W = 720;
 const H = 1280;
 const BITS = ['1011', '0101', '0011', '0010']; // DICT_4X4_50 id 0, as in scripts/make-sheet.mjs.
+// Matches CAPTURE_CONFIG.useSheet: the capture build uses no sheet (D56).
+const WITH_SHEET = false;
 
 function canvas() {
   const rgb = new Float32Array(W * H * 3);
@@ -120,7 +122,7 @@ function marker(rgb, cx, cy, side) {
   );
 }
 
-/** Front view. Person about 53% of the frame, one hand holding the sheet on the chest (A14). */
+/** Front view. Person about 53% of the frame; both arms clear (D56), or one holding the sheet (A14). */
 function front() {
   const rgb = canvas();
   const c = W / 2;
@@ -156,6 +158,13 @@ function front() {
   ellipse(rgb, c + u * 1.9, y(0.525), u * 0.14, u * 0.18, SKIN);
   // Head.
   head(rgb, c, y(0.075), u, false);
+  if (!WITH_SHEET) {
+    // The other arm, mirrored: both arms clear of the body (D56).
+    limb(rgb, c - u * 0.95, y(0.2), c - u * 1.5, y(0.36), u * 0.2, u * 0.16, SHIRT);
+    limb(rgb, c - u * 1.5, y(0.36), c - u * 1.85, y(0.5), u * 0.16, u * 0.12, SKIN);
+    ellipse(rgb, c - u * 1.9, y(0.525), u * 0.14, u * 0.18, SKIN);
+    return rgb;
+  }
   // The sheet on the chest. 150 mm on a 1700 mm person.
   const side = P * (150 / 1700);
   marker(rgb, c, y(0.31), side);

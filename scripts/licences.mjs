@@ -14,8 +14,10 @@ for (const [licence, packages] of Object.entries(web)) {
     }
   }
 }
+// Pinned: pip-licenses 6 also returns a package's whole licence text after its name, and matplotlib's
+// and SciPy's texts mention the GPL in passing. Only the first line (the name) is checked and listed.
 const api = JSON.parse(
-  run('uv run --quiet --no-dev --with pip-licenses pip-licenses --format=json --from=mixed'),
+  run('uv run --quiet --no-dev --with pip-licenses==6.0.0 pip-licenses --format=json --from=mixed'),
 );
 // Packages offered under a choice of licences: the licence the project takes. Checked by hand.
 const elected = {
@@ -24,7 +26,7 @@ const elected = {
 };
 for (const pkg of api) {
   if (['pip-licenses', 'prettytable', 'wcwidth', 'tomli'].includes(pkg.Name)) continue;
-  rows.push(['api', pkg.Name, pkg.Version, elected[pkg.Name] ?? pkg.License]);
+  rows.push(['api', pkg.Name, pkg.Version, elected[pkg.Name] ?? pkg.License.split('\n')[0].trim()]);
 }
 // Self-hosted files that no package manager lists (D37). Licences checked by hand; see docs/opencv-build.md.
 rows.push(
