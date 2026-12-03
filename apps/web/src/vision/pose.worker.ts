@@ -9,8 +9,9 @@ const scope = self as unknown as {
   postMessage(message: WorkerReply<PoseResult | null>, transfer?: Transferable[]): void;
 };
 
-// A live mask only has to give bounds and the waist row, so it stays small.
-const LIVE_MASK_STEP = 4;
+// A live mask only has to give bounds and the waist row, so it stays small. The live frame is 640 px
+// (D57), so every second pixel keeps the 160 x 320 grid the 1280 px frame gave at every fourth.
+const LIVE_MASK_STEP = 2;
 
 let live: PoseLandmarker | null = null;
 let image: PoseLandmarker | null = null;

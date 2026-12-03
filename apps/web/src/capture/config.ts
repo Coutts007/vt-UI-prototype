@@ -1,6 +1,6 @@
 // Every capture threshold (frontend-spec 10.3), versioned. Nothing here is inlined elsewhere.
 export const CAPTURE_CONFIG = {
-  version: 'capture-8',
+  version: 'capture-9',
   // D50: the reading is smoothed, and once level is confirmed on set-up it holds until the phone leaves
   // the band by releaseMarginDeg, so tapping the button does not switch it off again.
   level: { betaMin: 88, betaMax: 92, gammaMax: 2, smoothingMs: 300, releaseMarginDeg: 2 },
@@ -39,9 +39,13 @@ export const CAPTURE_CONFIG = {
     modelLoadMs: 60000,
     realLiveMs: 2500,
     stillTimeoutMs: 2000,
+    // D57: in the countdown a check must stay failed this long to cancel it; a flicker no longer restarts
+    // the chime and the 3-2-1 (the burst re-check still refuses a view that lost the person).
+    countdownCancelMs: 1000,
   },
-  // A3 item 3.
-  pacing: { correctionGapMs: 3000, repeatMs: 6000, goodGapMs: 1000 },
+  // A3 item 3. D57: a correction is spoken only once it has been wanted for speakAfterMs without a
+  // break (the screen shows it at once), and "Good" only answers a correction that was spoken.
+  pacing: { correctionGapMs: 3000, repeatMs: 6000, goodGapMs: 1000, speakAfterMs: 1000 },
   burst: { frames: 5, spacingMs: 200, maxBadFrames: 2, stillAgreeSides: 0.05 },
   scale: { disagreePct: 4 },
   // D52: a view that came out with no value of its own is taken again by itself, at most this many
@@ -52,7 +56,9 @@ export const CAPTURE_CONFIG = {
   torch: { slowPeriodMs: 1000, fastPeriodMs: 250, offBeforeBurstMs: 300 },
   // Frame sizes (10.2). Floor phones use the live size for the burst too.
   // The front camera must deliver 1080p or the option is hidden (A4).
-  frames: { liveLongEdge: 1280, burstLongEdge: 1920, lowMemoryGb: 3, minLongEdge: 1280, fullModelMinGb: 4, frontCameraLongEdge: 1920 },
+  // D57: the live checks read a 640 px frame (the pose model sees 256 px anyway); measuring still uses
+  // the burst sizes. liveLongEdge stays the floor phones' burst size.
+  frames: { analysisLongEdge: 640, liveLongEdge: 1280, burstLongEdge: 1920, lowMemoryGb: 3, minLongEdge: 1280, fullModelMinGb: 4, frontCameraLongEdge: 1920 },
 } as const;
 
 export type CaptureConfig = typeof CAPTURE_CONFIG;

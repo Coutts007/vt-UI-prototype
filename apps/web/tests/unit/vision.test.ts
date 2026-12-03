@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { combineBurst } from '../../src/capture/burst';
+import { CAPTURE_CONFIG } from '../../src/capture/config';
 import { CaptureSession } from '../../src/capture/session';
 import {
   binariseMask,
@@ -317,6 +318,51 @@ describe('real pipeline with stand-in workers', () => {
     expect(reply.ok && reply.still?.side_px).toBe(100);
     expect(made.filter((bitmap) => !bitmap.closed)).toEqual([]);
     expect(liveFrames().bitmap).toBe(0);
+  });
+
+  it('live checks read a 640 px frame; without the sheet the burst takes no still and asks no marker (D57)', async () => {
+    const config = CAPTURE_CONFIG as { useSheet: boolean };
+    const edges: number[] = [];
+    const still = vi.fn(async () => null);
+    const asked: string[] = [];
+    const marker = (): WorkerPort => {
+      const base = port('marker');
+      const send = base.postMessage.bind(base);
+      base.postMessage = (message, transfer) => {
+        asked.push((message as { cmd: string }).cmd);
+        send(message, transfer);
+      };
+      return base;
+    };
+    const worker = new RealVisionWorker(
+      deps({
+        camera: {
+          applied: null,
+          still,
+          grab: async (edge: number) => (
+            edges.push(edge),
+            trackFrame('bitmap'),
+            mint() as unknown as ImageBitmap
+          ),
+        },
+        marker,
+      }),
+    );
+    config.useSheet = false;
+    try {
+      await ask(worker, { cmd: 'init', heightMm: 1700 });
+      await ask(worker, { cmd: 'live' });
+      expect(edges).toEqual([640]);
+      asked.length = 0;
+      const reply = await ask(worker, { cmd: 'burst', view: 'front' });
+      expect(reply.ok && reply.frames).toHaveLength(5);
+      expect(still).not.toHaveBeenCalled();
+      expect(asked).not.toContain('find');
+      expect(made.filter((bitmap) => !bitmap.closed)).toEqual([]);
+    } finally {
+      config.useSheet = true;
+      worker.terminate();
+    }
   });
 
   it('a floor phone uses the live size for the burst and lets the marker worker go', async () => {
