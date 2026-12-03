@@ -106,7 +106,7 @@ describe('self capture', () => {
   it('a failing check is spoken and blocks the countdown, then recovers', async () => {
     const { session, ear, runner } = start({ scenario: 'too_far', recover: true });
     await wait(8100);
-    await wait(500);
+    await wait(1200); // D57: spoken once it has lasted 1 s.
     expect(name(session)).toBe('checking');
     expect(ear.words).toContain('corr_too_far');
     expect(runner.getSnapshot().instruction).toBe('corrTooFar');
@@ -118,12 +118,8 @@ describe('self capture', () => {
     runner.stop();
   });
 
-  it('a check failing in the countdown cancels it with the stop tone', async () => {
-    const { session, ear, runner } = start();
-    await wait(8100);
-    await wait(1300);
-    expect(name(session)).toBe('countdown');
-    const sample = vi.spyOn(VisionClient.prototype, 'live').mockImplementation(async () => ({
+  const nobody = () =>
+    vi.spyOn(VisionClient.prototype, 'live').mockImplementation(async () => ({
       image_w: 1080,
       image_h: 1920,
       landmarks: null,
@@ -133,11 +129,41 @@ describe('self capture', () => {
       sharpness: 300,
       orientation: { beta: 90, gamma: 0 },
     }));
-    await wait(700);
-    expect(session.machine.state).toEqual({ name: 'checking', view: 'front' });
-    expect(ear.tones).toContain('stop');
-    expect(runner.getSnapshot().countdown).toBeNull();
-    sample.mockRestore();
+
+  it('a check failing for 1 s in the countdown cancels it with the stop tone (D57)', async () => {
+    const { session, ear, runner } = start();
+    await wait(8100);
+    await wait(1300);
+    expect(name(session)).toBe('countdown');
+    const sample = nobody();
+    try {
+      await wait(1000);
+      expect(name(session)).toBe('countdown');
+      await wait(700);
+      expect(session.machine.state).toEqual({ name: 'checking', view: 'front' });
+      expect(ear.tones).toContain('stop');
+      expect(runner.getSnapshot().countdown).toBeNull();
+    } finally {
+      sample.mockRestore();
+      runner.stop();
+    }
+  });
+
+  it('a short flicker in the countdown neither cancels it nor is spoken (D57)', async () => {
+    const { session, ear, runner } = start();
+    await wait(8100 + 1300);
+    expect(name(session)).toBe('countdown');
+    const heard = ear.words.length;
+    const sample = nobody();
+    try {
+      await wait(700);
+    } finally {
+      sample.mockRestore();
+    }
+    await wait(2500);
+    expect(name(session)).not.toBe('checking');
+    expect(ear.tones).not.toContain('stop');
+    expect(ear.words.slice(heard).filter((w) => w.startsWith('corr_'))).toEqual([]);
     runner.stop();
   });
 

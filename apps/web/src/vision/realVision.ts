@@ -175,7 +175,7 @@ export class RealVisionWorker implements WorkerLike {
     if (!this.isReady) {
       return { image_w: 0, image_h: 0, landmarks: null, mask: null, marker: null, luminance: 0, sharpness: 0 };
     }
-    const frame = await this.deps.camera.grab(FRAMES.liveLongEdge);
+    const frame = await this.deps.camera.grab(FRAMES.analysisLongEdge);
     try {
       this.lastTs = Math.max(this.lastTs + 1, Math.round(performance.now()));
       const [pose, found] = await Promise.all([
@@ -204,11 +204,14 @@ export class RealVisionWorker implements WorkerLike {
   /** One burst frame through both workers. The stored frame lets a restart run it again (9.9). */
   private async processFrame(frame: ImageBitmap, view: View): Promise<BurstFrame & { mask: PersonMask | null }> {
     const pose = await this.ask(this.pose, frame, { cmd: 'detectImage' }, timing.burstTimeoutMs, true);
-    const found = await this.ask(this.marker, frame, { cmd: 'find', box: null }, timing.burstTimeoutMs, true);
+    // Without the sheet (D56) the marker search finds nothing and costs a full-size copy per frame (D57).
+    const found = CAPTURE_CONFIG.useSheet
+      ? await this.ask(this.marker, frame, { cmd: 'find', box: null }, timing.burstTimeoutMs, true)
+      : null;
     const poseResult = pose.result as PoseResult;
     return {
       landmarks: poseResult.landmarks,
-      marker: (found.result as MarkerResult).marker,
+      marker: found ? (found.result as MarkerResult).marker : null,
       mask: poseResult.mask,
       silhouette: emptySilhouette(view, frame.width, frame.height),
     };
@@ -224,7 +227,8 @@ export class RealVisionWorker implements WorkerLike {
     };
     let photo: ImageBitmap | null = null;
     try {
-      photo = await camera.still();
+      // The still only serves the marker. Taking it can stall the preview for up to 2 s (D57).
+      photo = CAPTURE_CONFIG.useSheet ? await camera.still() : null;
       for (let i = 0; i < BURST.frames; i++) {
         const started = performance.now();
         held.push(await camera.grab(longEdge));

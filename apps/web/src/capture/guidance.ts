@@ -63,8 +63,9 @@ export class InstructionHold<T> {
 export type PacerAction = { speak: string } | { tone: 'pass' };
 
 /**
- * At most one spoken correction per 3 s, the same one again every 6 s while it lasts,
- * and "Good" with a pass tone when a check turns green.
+ * At most one spoken correction per 3 s, the same one again every 6 s while it lasts (A3 item 3).
+ * D57: a correction is spoken only after it has been wanted for `speakAfterMs` without a break, so a
+ * check that flickers is never read out, and "Good" with the pass tone answers a spoken correction only.
  */
 export class GuidancePacer {
   private spokenKey: string | null = null;
@@ -72,11 +73,15 @@ export class GuidancePacer {
   private lastGoodAt = -Infinity;
   private greens = new Set<CheckId>();
   private first = true;
+  private wanted: string | null = null;
+  private wantedSince = 0;
+  /** A correction was spoken and not yet answered with "Good". */
+  private owed = false;
 
   constructor(private readonly config: CaptureConfig = CAPTURE_CONFIG) {}
 
   update(now: number, results: CheckResults, correction: string | null): PacerAction[] {
-    const { correctionGapMs, repeatMs, goodGapMs } = this.config.pacing;
+    const { correctionGapMs, repeatMs, goodGapMs, speakAfterMs } = this.config.pacing;
     const actions: PacerAction[] = [];
     let turned = false;
     for (const id of CHECK_ORDER) {
@@ -89,18 +94,24 @@ export class GuidancePacer {
     }
     this.first = false;
 
-    if (turned) {
+    if (turned && this.owed) {
       actions.push({ tone: 'pass' });
       if (now - this.lastGoodAt >= goodGapMs) {
         actions.push({ speak: 'good' });
         this.lastGoodAt = now;
       }
+      this.owed = false;
     }
 
+    if (correction !== this.wanted) {
+      this.wanted = correction;
+      this.wantedSince = now;
+    }
     if (correction === null) {
       this.spokenKey = null;
       return actions;
     }
+    if (now - this.wantedSince < speakAfterMs) return actions;
     const gap = now - this.lastCorrectionAt;
     const repeat = correction === this.spokenKey && gap >= repeatMs;
     const change = correction !== this.spokenKey && gap >= correctionGapMs;
@@ -108,6 +119,7 @@ export class GuidancePacer {
       actions.push({ speak: correction });
       this.spokenKey = correction;
       this.lastCorrectionAt = now;
+      this.owed = true;
     }
     return actions;
   }
@@ -117,5 +129,7 @@ export class GuidancePacer {
     this.spokenKey = null;
     this.greens.clear();
     this.first = true;
+    this.wanted = null;
+    this.owed = false;
   }
 }

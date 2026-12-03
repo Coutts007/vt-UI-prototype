@@ -215,6 +215,7 @@ export class CaptureRunner {
         this.after(CAPTURE_CONFIG.timing.sampleMs, () => void loop());
         return;
       }
+      const started = this.clock();
       try {
         const sample = await this.deps.vision.live();
         this.failures = 0;
@@ -227,12 +228,15 @@ export class CaptureRunner {
           return;
         }
       }
-      if (epoch === this.epoch) this.after(CAPTURE_CONFIG.timing.sampleMs, () => void loop());
+      // One sample every sampleMs, counted from the start of this one: a slow phone is not made slower (D57).
+      const rest = Math.max(0, CAPTURE_CONFIG.timing.sampleMs - (this.clock() - started));
+      if (epoch === this.epoch) this.after(rest, () => void loop());
     };
     void loop();
   }
 
   private stabilityOnlySince: number | null = null;
+  private countdownFailSince: number | null = null;
 
   /**
    * D56: "hold still" is advisory. It can never hold the capture up for ever: during the countdown it is
@@ -268,7 +272,8 @@ export class CaptureRunner {
     const stable = this.relaxStability(this.filter.update(now, outcome.results), now, machine.state.name === 'countdown');
     const failing: CheckId | null = firstFailing(stable);
     const key = failing ? (outcome.corrections[failing] ?? null) : null;
-    const clip = key ? (CORRECTION_CLIPS[key] ?? null) : null;
+    // Stability failing alone is inside its grace time and passes by itself (D56), so it is not spoken (D57).
+    const clip = key && failing !== 'stability' ? (CORRECTION_CLIPS[key] ?? null) : null;
 
     for (const action of this.pacer.update(now, stable, clip)) {
       if ('tone' in action) this.deps.audio.tone(action.tone);
@@ -296,7 +301,9 @@ export class CaptureRunner {
 
     if (machine.state.name === 'countdown') {
       this.patch({ results: stable, instruction, border, tilt });
-      if (failing) {
+      // D57: only a failure that lasts cancels the countdown; a flicker does not restart it.
+      const failSince = failing ? (this.countdownFailSince ??= now) : (this.countdownFailSince = null);
+      if (failSince !== null && now - failSince >= CAPTURE_CONFIG.timing.countdownCancelMs) {
         this.deps.audio.tone('stop');
         this.deps.session.send({ type: 'CHECK_FAILED' });
       }
@@ -313,6 +320,7 @@ export class CaptureRunner {
   }
 
   private enterCountdown(): void {
+    this.countdownFailSince = null;
     this.deps.audio.tone('chime');
     const view = (this.deps.session.machine.state as { view: View }).view;
     this.note('countdown', view);
