@@ -16,7 +16,8 @@ export const LevelBubble: React.FC<LevelBubbleProps> = ({
   className = '',
 }) => {
   // Level condition per C1
-  const isLevel = beta >= 88 && beta <= 92 && Math.abs(gamma) <= CAPTURE_CONFIG.level.gammaMax;
+  const { betaMin, betaMax, gammaMax } = CAPTURE_CONFIG.level;
+  const isLevel = beta >= betaMin && beta <= betaMax && Math.abs(gamma) <= gammaMax;
 
   // Calculate pixel offset from center
   // Normal beta is 90. Delta = beta - 90

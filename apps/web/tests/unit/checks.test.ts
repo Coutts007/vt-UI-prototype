@@ -88,11 +88,11 @@ describe('thresholds', () => {
   const tilt = (beta: number, gamma: number) =>
     evaluateChecks({ view: 'front', sample: sample('good'), orientation: { beta, gamma } }).results
       .level;
-  it('level uses beta 88 to 92 and gamma up to 2 (C1)', () => {
-    expect(tilt(88, 0)).toBe(true);
-    expect(tilt(92, -2)).toBe(true);
-    expect(tilt(87.9, 0)).toBe(false);
-    expect(tilt(90, 2.5)).toBe(false);
+  it('level uses beta 85 to 95 and gamma up to 5 (widened from C1 in D59)', () => {
+    expect(tilt(85, 0)).toBe(true);
+    expect(tilt(95, -5)).toBe(true);
+    expect(tilt(84.9, 0)).toBe(false);
+    expect(tilt(90, 5.5)).toBe(false);
   });
   it('once level was held, the capture check allows the release margin (D53)', () => {
     const held = (beta: number, gamma: number, levelHeld: boolean) =>
@@ -103,14 +103,14 @@ describe('thresholds', () => {
         levelHeld,
       }).results.level;
     const margin = CAPTURE_CONFIG.level.releaseMarginDeg;
-    expect(held(92 + margin - 0.1, 0, true)).toBe(true);
-    expect(held(88 - margin + 0.1, 0, true)).toBe(true);
+    expect(held(95 + margin - 0.1, 0, true)).toBe(true);
+    expect(held(85 - margin + 0.1, 0, true)).toBe(true);
     expect(held(0, CAPTURE_CONFIG.level.gammaMax + margin - 0.1, true)).toBe(false); // beta 0 is far off
     expect(held(90, CAPTURE_CONFIG.level.gammaMax + margin - 0.1, true)).toBe(true);
     // Beyond the margin it still fails, and a phone that was not level keeps the strict band.
-    expect(held(92 + margin + 0.1, 0, true)).toBe(false);
+    expect(held(95 + margin + 0.1, 0, true)).toBe(false);
     expect(held(90, CAPTURE_CONFIG.level.gammaMax + margin + 0.1, true)).toBe(false);
-    expect(held(92 + margin - 0.1, 0, false)).toBe(false);
+    expect(held(95 + margin - 0.1, 0, false)).toBe(false);
   });
   it('level_unchecked lets the level check pass, recorded as skipped', () => {
     const outcome = evaluateChecks({

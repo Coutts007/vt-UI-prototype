@@ -121,7 +121,7 @@ describe('buildProfile', () => {
     expect(session.guidance_mode).toBe('voice');
     expect(session.camera_facing).toBe('environment');
     expect(session.free_arm).toBe('left');
-    expect(session.config_hash).toMatch(/^capture-9-/);
+    expect(session.config_hash).toMatch(/^capture-10-/);
   });
 
   it('the front camera is recorded and means visual guidance (A4)', async () => {
