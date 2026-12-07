@@ -19,7 +19,7 @@ dev-api:
 # the API on 8000. The dev server can only run the simulated vision. Then: adb reverse tcp:5174 tcp:5174.
 phone-web:
 	cd apps/web && VITE_FEATURE_DIRECTORY=true VITE_FEATURE_FRONT_CAMERA=true pnpm exec vite build --outDir dist-phone
-	cd apps/web && pnpm exec vite preview --outDir dist-phone --port 5174 --strictPort --host 0.0.0.0
+	cd apps/web && VT_API_PROXY=$${VT_API_PROXY:-stack} VT_HTTPS_PORT=$$(printenv VT_HTTPS_PORT || sed -n 's/^VT_HTTPS_PORT=//p' ../../deploy/.env | tail -1 || echo 8443) pnpm exec vite preview --outDir dist-phone --port 5174 --strictPort --host 0.0.0.0
 
 up:
 	$(COMPOSE) up -d --build --wait

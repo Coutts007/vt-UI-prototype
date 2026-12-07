@@ -204,6 +204,7 @@ export class CaptureRunner {
       void this.deps.vision.reset(view).catch(() => {});
     }
     this.greenSince = null;
+    this.stabilityOnlySince = null;
     this.startSampling(view);
   }
 
@@ -245,12 +246,15 @@ export class CaptureRunner {
    * for a person who is standing still.
    */
   private relaxStability(results: CheckResults, now: number, counting: boolean): CheckResults {
-    const othersOk = (Object.keys(results) as CheckId[]).every((id) => id === 'stability' || results[id]);
-    if (results.stability || !othersOk) {
+    // The grace runs from when stability first failed, and only a real pass restarts it: another check
+    // flickering (common on the side view) must not restart the 3 s and bring "hold still" back.
+    if (results.stability) {
       this.stabilityOnlySince = null;
       return results;
     }
     this.stabilityOnlySince ??= now;
+    const othersOk = (Object.keys(results) as CheckId[]).every((id) => id === 'stability' || results[id]);
+    if (!othersOk) return results;
     if (counting || now - this.stabilityOnlySince >= CAPTURE_CONFIG.stability.graceMs) {
       return { ...results, stability: true };
     }

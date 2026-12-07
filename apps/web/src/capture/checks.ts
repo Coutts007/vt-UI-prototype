@@ -110,7 +110,7 @@ export function armMergedAtWaist(mask: PersonMask, rowFraction: number, centre: 
 }
 
 /** The largest movement of any tracked point over the window, as a fraction of person height. */
-export function landmarkJitter(history: Landmark[][], personHeight: number): number {
+export function landmarkJitter(history: Landmark[][], personHeight: number, points: readonly number[] = [0, 11, 12, 23, 24]): number {
   if (history.length < 2 || personHeight <= 0) return 0;
   let worst = 0;
   // D56: head, shoulders and hips only (the ankles are the noisiest points), and the range without the single
@@ -119,7 +119,7 @@ export function landmarkJitter(history: Landmark[][], personHeight: number): num
     const sorted = [...values].sort((a, b) => a - b);
     return sorted.length > 4 ? sorted[sorted.length - 2] - sorted[1] : sorted[sorted.length - 1] - sorted[0];
   };
-  for (const index of [0, 11, 12, 23, 24]) {
+  for (const index of points) {
     worst = Math.max(
       worst,
       trimmedRange(history.map((frame) => frame[index].y)),
@@ -130,6 +130,8 @@ export function landmarkJitter(history: Landmark[][], personHeight: number): num
 }
 
 const VISIBLE_FRONT = [0, 11, 12, 23, 24, 27, 28];
+// Side view: the far shoulder and hip are hidden behind the body and jump between frames, so only the head and the near side count.
+const SIDE_JITTER_POINTS = [0, 12, 24] as const;
 const VISIBLE_SIDE = [12, 24, 26, 28, 30];
 
 export function evaluateChecks(input: CheckInput, config: CaptureConfig = CAPTURE_CONFIG): CheckOutcome {
@@ -246,7 +248,7 @@ export function evaluateChecks(input: CheckInput, config: CaptureConfig = CAPTUR
         : 'corrHoldStill';
 
   const window = landmarks ? [...history, landmarks].slice(-config.stability.window) : [];
-  results.stability = landmarkJitter(window, personHeight) < config.stability.jitterMax;
+  results.stability = landmarkJitter(window, personHeight, front ? undefined : SIDE_JITTER_POINTS) < config.stability.jitterMax;
   corrections.stability = 'corrHoldStill';
 
   return { results, corrections, lumaOk, sharpOk, freeArm };

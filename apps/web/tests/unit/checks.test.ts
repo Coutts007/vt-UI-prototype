@@ -190,6 +190,30 @@ describe('stability (D56)', () => {
   });
 });
 
+describe('stability on the side view', () => {
+  const FAR = [11, 23];
+  // The far shoulder and hip are hidden behind the body, so their readings jump while the person stands still.
+  const standing = (i: number) =>
+    sample('good').landmarks!.map((p, index) => (FAR.includes(index) ? { ...p, x: p.x + (i % 2 ? 0.08 : -0.08) } : p));
+  const history = Array.from({ length: 10 }, (_, i) => standing(i));
+
+  it('ignores the hidden far-side points', () => {
+    expect(landmarkJitter(history, 0.6)).toBeGreaterThan(CAPTURE_CONFIG.stability.jitterMax);
+    const side = evaluateChecks({ view: 'side', sample: sample('good'), history: history.slice(0, -1) });
+    expect(side.results.stability).toBe(true);
+  });
+  it('the front view still counts them', () => {
+    const front = evaluateChecks({ view: 'front', sample: sample('good'), history: history.slice(0, -1) });
+    expect(front.results.stability).toBe(false);
+  });
+  it('still fails when the near side moves', () => {
+    const walking = Array.from({ length: 10 }, (_, i) =>
+      sample('good').landmarks!.map((p) => ({ ...p, y: p.y + i * 0.01 })),
+    );
+    expect(evaluateChecks({ view: 'side', sample: sample('good'), history: walking }).results.stability).toBe(false);
+  });
+});
+
 describe('helpers', () => {
   it('reads mask bounds, and an empty mask has none', () => {
     const data = new Uint8Array(100);

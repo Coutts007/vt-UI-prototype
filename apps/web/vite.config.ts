@@ -80,7 +80,18 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [react(), tailwindcss(), dropMockWorker(mockMode), precacheList()],
     server: {
-      proxy: { '/api': process.env.VT_API_PROXY ?? 'http://localhost:8000' },
+      // VT_API_PROXY=stack sends /api to the Docker stack's Caddy on 127.0.0.1 (self-signed certificate, routed by
+      // the site name, which this machine may not resolve). Any other value is used as the target as it is.
+      proxy: {
+        '/api':
+          process.env.VT_API_PROXY === 'stack'
+            ? {
+                target: { protocol: 'https:', host: '127.0.0.1', port: Number(process.env.VT_HTTPS_PORT || 8443), servername: 'vt.localhost' },
+                headers: { Host: 'vt.localhost' },
+                secure: false,
+              }
+            : { target: process.env.VT_API_PROXY ?? 'http://localhost:8000', secure: false, changeOrigin: !!process.env.VT_API_PROXY },
+      },
     },
     build: {
       rollupOptions: {
